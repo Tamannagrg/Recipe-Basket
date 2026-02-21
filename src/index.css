@@ -1,0 +1,188 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: sans-serif;
+}
+
+body {
+  background: #fff;
+}
+
+/* NAVBAR */
+
+.navbar {
+  position: fixed;
+  top: 0;
+  width: 100%;
+  background: white;
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 60px;
+  align-items: center;
+  border-bottom: 1px solid #eee;
+  z-index: 1000;
+}
+
+.logo {
+  font-size: 22px;
+  font-weight: bold;
+  color: #ff6600;
+}
+
+.nav-links {
+  display: flex;
+  gap: 30px;
+}
+
+.nav-links a {
+  text-decoration: none;
+  color: #333;
+}
+
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.profile {
+  cursor: pointer;
+  position: relative;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: 35px;
+  right: 0;
+  background: white;
+  border: 1px solid #eee;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 140px;
+}
+
+/* HERO */
+
+.home {
+  margin-top: 80px;
+}
+
+.hero {
+  position: relative;
+  background: url("/src/assets/cutting-board.jpg") center/cover no-repeat;
+  color: white;
+  display: flex;
+  justify-content: space-between;
+  padding: 80px 60px;
+  align-items: center;
+  min-height: 90vh;
+}
+
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.55); /* dark overlay */
+  z-index: 0;
+}
+
+.hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+.hero-left {
+  max-width: 50%;
+}
+
+.hero-left h1 {
+  font-size: 48px;
+}
+
+.hero-left span {
+  color: yellow;
+}
+
+.hero-left p {
+  margin: 20px 0;
+  font-size: 18px;
+}
+
+.hero-buttons {
+  display: flex;
+  gap: 20px;
+}
+
+.btn-primary {
+  background: white;
+  color: #ff6600;
+  padding: 12px 20px;
+  border-radius: 6px;
+  text-decoration: none;
+  font-weight: bold;
+}
+
+.btn-secondary {
+  background: rgba(255,255,255,0.3);
+  border: none;
+  padding: 12px 20px;
+  border-radius: 6px;
+  color: white;
+  cursor: pointer;
+}
+
+.hero-right img {
+  width: 500px;
+  border-radius: 12px;
+}
+
+/* HOW IT WORKS */
+
+.how-it-works {
+  padding: 100px 60px;
+  text-align: center;
+  background: #fff8f2;
+}
+
+.how-it-works h2 {
+  font-size: 48px;   /* Bigger title */
+  font-weight: 700;
+  margin-bottom: 60px;
+  color: #1e160f;
+}
+
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: 50px;
+  flex-wrap: wrap;
+}
+
+.step {
+  background: white;
+  padding: 40px 30px;
+  width: 350px;              /* Bigger cards */
+  height: 180px;
+  border-radius: 11px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.step:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 15px 35px rgba(33, 31, 30, 0.25);
+}
+
+.step h3 {
+  font-size: 22px;
+  margin-bottom: 15px;
+  color: #1e160f;
+}
+
+.step p {
+  font-size: 16px;
+  color: #555;
+}
