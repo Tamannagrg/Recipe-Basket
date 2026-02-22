@@ -186,3 +186,210 @@ body {
   font-size: 16px;
   color: #555;
 }
+
+/* CRAVING SOMETHING DELICIOUS */
+
+.craving {
+  padding: 100px 100px;
+  background: #fff8f2;
+}
+
+.craving h2 {
+  font-size: 42px;
+  color: #1e160f;
+  margin-bottom: 40px;
+  text-align: center;
+}
+
+.craving-grid {
+  display: flex;
+  gap: 40px;
+  justify-content: center;
+  flex-wrap: wrap;
+  /* width: 1500px; */
+  margin: 0 auto;
+}
+
+/* Left Big Dish */
+.big-dish {
+  position: relative;
+  width: 520px;
+  height: 520px;
+  overflow: hidden;
+  /* border-radius: 16px; */
+  cursor: pointer;
+}
+
+.big-dish img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: 0.3s ease;
+}
+
+.big-dish:hover img {
+  filter: brightness(0.85);
+}
+
+.big-dish .dish-name {
+  position: absolute;
+  bottom: 15px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: 22px;
+  font-weight: bold;
+  text-shadow: 0 0 8px rgba(0,0,0,0.6);
+}
+
+/* Right 4 Small Dishes */
+.small-dishes {
+  display: grid;
+  grid-template-columns: repeat(2, 200px);
+  grid-template-rows: repeat(2, 200px);
+  gap: 70px;
+}
+
+.small-dish {
+  position: relative;
+  width: 250px;
+  height: 250px;
+  overflow: hidden;
+  /* border-radius: 12px; */
+  cursor: pointer;
+}
+
+.small-dish img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: 0.3s ease;
+}
+
+.small-dish:hover img {
+  filter: brightness(0.85);
+}
+
+.small-dish .dish-name {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: white;
+  font-size: 16px;
+  font-weight: bold;
+  text-shadow: 0 0 6px rgba(0,0,0,0.6);
+}
+
+/* FEATURED RECIPES */
+
+.featured {
+  padding: 100px 60px;
+  text-align: center;
+  background: #fff;
+}
+
+.featured h2 {
+  font-size: 42px;
+  margin-bottom: 60px;
+  color: #1e160f;
+}
+
+.featured-cards {
+  display: flex;
+  justify-content: center;
+  gap: 65px;
+  flex-wrap: wrap;
+}
+
+.recipe-card {
+  width: 300px;
+  background: white;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  /* padding: 10px 20px; */
+  width: 350px;
+}
+
+.recipe-card:hover {
+  transform: translateY(-10px);
+  box-shadow: 0 15px 35px rgba(255, 102, 0, 0.25);
+}
+
+.recipe-card img {
+  width: 100%;
+  height: 300px;
+  object-fit: cover;
+}
+
+.recipe-card h3 {
+  font-size: 20px;
+  margin: 20px 0;
+  color: #333;
+}
+
+.view-btn {
+  margin-bottom: 25px;
+  padding: 10px 20px;
+  border: none;
+  background: #ff9900;
+  color: white;
+  border-radius: 8px;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s ease;
+}
+
+.view-btn:hover {
+  opacity: 0.9;
+}
+
+/* FOOTER */
+
+.footer {
+  background: #fff;
+  padding: 60px 80px;   /* little more horizontal spacing */
+}
+
+.footer-line {
+  border: none;
+  height: 1px;
+  background: #eee;
+  margin-bottom: 40px;
+}
+
+.footer-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;   /* 👈 THIS makes it left aligned */
+}
+
+.footer-logo {
+  font-size: 35px;
+  font-weight: bold;
+  color: #ff6600;
+  margin-bottom: 15px;
+}
+
+.follow-text {
+  font-size: 20px;
+  margin-bottom: 20px;
+  color: #444;
+}
+
+.social-icons {
+  display: flex;
+  gap: 25px;
+}
+
+.social-icons svg {
+  font-size: 26px;
+  cursor: pointer;
+  transition: transform 0.3s ease;
+}
+
+.social-icons svg:hover {
+  transform: scale(1.2);
+}
