@@ -1,74 +1,18 @@
+@import "tailwindcss";
+
 * {
-  margin: 0;
-  padding: 0;
+  /* margin: 0;
+  padding: 0; */
   box-sizing: border-box;
-  font-family: sans-serif;
+  /* font-family: sans-serif; */
 }
 
 body {
   background: #fff;
 }
 
-/* NAVBAR */
-
-.navbar {
-  position: fixed;
-  top: 0;
-  width: 100%;
-  background: white;
-  display: flex;
-  justify-content: space-between;
-  padding: 15px 60px;
-  align-items: center;
-  border-bottom: 1px solid #eee;
-  z-index: 1000;
-}
-
-.logo {
-  font-size: 22px;
-  font-weight: bold;
-  color: #ff6600;
-}
-
-.nav-links {
-  display: flex;
-  gap: 30px;
-}
-
-.nav-links a {
-  text-decoration: none;
-  color: #333;
-}
-
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 20px;
-}
-
-.profile {
-  cursor: pointer;
-  position: relative;
-}
-
-.dropdown-menu {
-  position: absolute;
-  top: 35px;
-  right: 0;
-  background: white;
-  border: 1px solid #eee;
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  width: 140px;
-}
-
 /* HERO */
 
-.home {
-  margin-top: 80px;
-}
 
 .hero {
   position: relative;
@@ -85,7 +29,7 @@ body {
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(0, 0, 0, 0.55); /* dark overlay */
+  background: rgba(0, 0, 0, 0.55);
   z-index: 0;
 }
 
@@ -148,7 +92,7 @@ body {
 }
 
 .how-it-works h2 {
-  font-size: 48px;   /* Bigger title */
+  font-size: 48px; 
   font-weight: 700;
   margin-bottom: 60px;
   color: #1e160f;
@@ -164,7 +108,7 @@ body {
 .step {
   background: white;
   padding: 40px 30px;
-  width: 350px;              /* Bigger cards */
+  width: 350px;             
   height: 180px;
   border-radius: 11px;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
@@ -206,7 +150,6 @@ body {
   gap: 40px;
   justify-content: center;
   flex-wrap: wrap;
-  /* width: 1500px; */
   margin: 0 auto;
 }
 
@@ -216,7 +159,6 @@ body {
   width: 520px;
   height: 520px;
   overflow: hidden;
-  /* border-radius: 16px; */
   cursor: pointer;
 }
 
@@ -255,7 +197,6 @@ body {
   width: 250px;
   height: 250px;
   overflow: hidden;
-  /* border-radius: 12px; */
   cursor: pointer;
 }
 
@@ -309,7 +250,6 @@ body {
   overflow: hidden;
   box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
   transition: transform 0.3s ease, box-shadow 0.3s ease;
-  /* padding: 10px 20px; */
   width: 350px;
 }
 
@@ -348,9 +288,9 @@ body {
 
 /* FOOTER */
 
-.footer {
+/* .footer {
   background: #fff;
-  padding: 60px 80px;   /* little more horizontal spacing */
+  padding: 60px 80px;
 }
 
 .footer-line {
@@ -363,7 +303,7 @@ body {
 .footer-content {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;   /* 👈 THIS makes it left aligned */
+  align-items: flex-start;
 }
 
 .footer-logo {
@@ -392,4 +332,4 @@ body {
 
 .social-icons svg:hover {
   transform: scale(1.2);
-}
+} */

@@ -1,32 +1,24 @@
-/* RECIPES PAGE */
+/* RECIPES PAGE*/
 
-.recipes-page {
-    padding: 60px 60px;
-    background: #fff;
-    min-height: 100vh;
+  .recipes-page {
+    padding: 20px 60px;
+    max-width: 1200px;
+    margin: 0 auto;
   }
   
   .recipes-header {
     text-align: center;
     margin-bottom: 60px;
   }
-  
+
   .recipes-header h1 {
-    font-size: 48px;
-    color: #1e160f;
-    margin-bottom: 15px;
+    font-size: 42px;
+    font-weight: 700;
   }
-  
-  .recipes-header p {
-    font-size: 18px;
-    color: #555;
-    margin-bottom: 30px;
-  }
-  
+
   .search-row {
     display: flex;
     justify-content: center;
-    align-items: center;
     gap: 15px;
     margin-top: 20px;
   }
@@ -41,36 +33,44 @@
   
   .categories-btn {
     padding: 12px 20px;
-    background-color: black;
+    background-color: #ff6600;
     color: white;
     border: none;
     border-radius: 8px;
     cursor: pointer;
-    transition: 0.3s ease;
   }
   
-  .categories-btn:hover {
-    background-color: #333;
-  }
-
   .recipes-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, 240px);
-    gap: 80px;
+    gap: 40px;
     justify-content: center;
+    padding-bottom: 60px;
   }
-
+  
   .recipe-card {
-    width: 300px;
+    width: 240px;
     text-align: center;
   }
-
+  
+  .recipe-card img {
+    width: 100%;
+    border-radius: 8px;
+  }
+  
   .recipe-card h3 {
     text-align: left;
-    padding-left: 15px;
+    /* margin: 10px 0 5px; */
+    margin: 10px 0 20px 15px;
   }
-
-  .recipe-card button{
+  
+  .recipe-card .view-btn {
+    padding: 8px 12px;
+    background-color: #ff9900;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
     display: block;
     margin: 10px 0 20px 15px;
   }
