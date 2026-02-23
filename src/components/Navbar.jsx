@@ -2,11 +2,10 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { useState } from "react";
 import { FaShoppingCart, FaUser } from "react-icons/fa";
+import logo from "../assets/logo.png";
 
 export default function Navbar() {
   const { user, login, logout } = useAuth();
-  const [categoryDropdown, setCategoryDropdown] = useState(false);
-  const [userDropdown, setUserDropdown] = useState(false);
 
   const navigate = useNavigate();
   const categories = [
@@ -24,12 +23,16 @@ export default function Navbar() {
     <nav className="sticky top-0 w-full bg-white flex justify-between items-center px-[60px] h-20 border-b border-gray-200 z-50">
       
       {/* Logo */}
-      <div className="text-[22px] font-bold text-orange-500">
-        🍳 <span>RecipeCart</span>
+      <div className="cursor-pointer">
+        <img
+          src={logo}
+          alt="RecipeCart Logo"
+          className="h-10 w-auto object-contain"
+        />
       </div>
 
       {/* Nav Links */}
-      <div className="flex gap-[30px] items-center">
+      <div className="flex gap-[30px] items-center text-xl font-delius">
         <Link to="/" className="text-gray-800 no-underline hover:font-semibold">Home</Link>
         <Link to="/recipes" className="text-gray-800 no-underline hover:font-semibold">Recipes</Link>
         
@@ -37,7 +40,7 @@ export default function Navbar() {
       <div className="relative group">
         <span className="cursor-pointer">Categories ▾</span>
 
-        <div className="absolute left-0 top-full w-48 bg-white border border-gray-200 rounded-lg shadow-lg hidden group-hover:block z-50">
+        <div className="absolute text-base left-0 top-full w-48 bg-white border border-gray-200 rounded-lg shadow-lg hidden group-hover:block z-50">
           {categories.map((cat, idx) => (
             <div
               key={idx}
@@ -99,21 +102,6 @@ export default function Navbar() {
         </div>
       </div>
     </div>
-    {/* Profile Dropdown */}
-    {/* <div className="relative group">
-      <span className="cursor-pointer">👤 {user ? user.name : ""}</span>
-
-      <div className="absolute right-0 mt-2 hidden w-48 bg-white border border-gray-200 rounded-lg shadow-lg group-hover:block z-50">
-        {!user && <div onClick={() => login("Tamanna")} className="px-4 py-2 hover:bg-orange-100 cursor-pointer">Login</div>}
-        {user && (
-          <>
-            <div className="px-4 py-2 hover:bg-orange-100 cursor-pointer">My Profile</div>
-            <div className="px-4 py-2 hover:bg-orange-100 cursor-pointer">My Orders</div>
-            <div onClick={logout} className="px-4 py-2 hover:bg-orange-100 cursor-pointer">Logout</div>
-          </>
-        )}
-      </div>
-    </div> */}
     </nav>
   );
 }

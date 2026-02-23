@@ -1,5 +1,5 @@
 import { FaFacebook, FaInstagram, FaTwitter, FaYoutube } from "react-icons/fa";
-
+import logo from "../assets/logo.png";
 export default function Footer() {
   return (
     <footer className="bg-white pb-[60px]">
@@ -7,9 +7,13 @@ export default function Footer() {
         <hr className="h-[1px] bg-gray-200" />
 
         <div className="flex flex-col items-start gap-2 px-10 pt-5">
-          <div className="text-[35px] font-bold text-[#ff6600]">
-            🍳 RecipeCart
-          </div>
+        <div>
+          <img
+            src={logo}
+            alt="RecipeCart Logo"
+            className="h-12 w-auto object-contain"
+          />
+        </div>
 
           <p className="text-[20px] text-gray-600">
             Follow us on:
