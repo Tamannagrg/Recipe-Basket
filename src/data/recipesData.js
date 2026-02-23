@@ -1,5 +1,11 @@
 const recipesData = [
-    { id: 1, name: "Chicken Biryani", image: "/src/assets/chicken-biryani.jpg", categories:["Most Popular", "Meat Lovers"] },
+    { id: 1, name: "Chicken Biryani", image: "/src/assets/chicken-biryani.jpg", categories:["Most Popular", "Meat Lovers"], ingredients: [
+      "Chicken - 500g",
+      "Basmati rice - 2 cups",
+      "Onion - 2 large",
+      "Yogurt - 1 cup",
+      "Spices - salt, garam masala, turmeric, chili powder",
+    ], instructions: `1. Marinate chicken with yogurt and spices.\n2. Cook rice until 70% done.\n3. Layer chicken and rice, cook on low flame for 20 mins.\n4. Garnish and serve hot.` },
     { id: 2, name: "Creamy Pasta", image: "/src/assets/CreamyPasta.jpg", categories:["Pasta", "Most Popular"] },
     { id: 3, name: "Mushroom Pizza", image: "/src/assets/mushroompizza.jpg", categories:["Veggie"] },
     { id: 4, name: "Salmon Salad", image: "/src/assets/salmonsalad.jpg", categories:["Seafood", "Healthy"]},

@@ -1,7 +1,8 @@
-import { Link } from "react-router-dom";
-import Footer from "../components/Footer";
+import { useNavigate, Link } from "react-router-dom";
 
 export default function Home() {
+  const navigate = useNavigate();
+  
   return (
     <div className="home">
       <section className="hero">
@@ -21,7 +22,12 @@ export default function Home() {
             <Link to="/recipes" className="btn-primary">
               Browse Recipes →
             </Link>
-            <button className="btn-secondary">Learn More</button>
+            <button 
+              className="btn-secondary" 
+              onClick={() => navigate("/about")}
+            >
+            Learn More
+            </button>
           </div>
         </div>
       </section>

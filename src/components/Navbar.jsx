@@ -1,11 +1,13 @@
-import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../context/AuthContext";
 import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { FaShoppingCart, FaUser } from "react-icons/fa";
 import logo from "../assets/logo.png";
 
-export default function Navbar() {
-  const { user, login, logout } = useAuth();
+export default function Navbar({ user, setUser }) {
+  const [showDropdown, setShowDropdown] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false); 
+  const [authMode, setAuthMode] = useState("login");
+  const [formData, setFormData] = useState({ email: "", password: "", name: "" });
 
   const navigate = useNavigate();
   const categories = [
@@ -19,7 +21,30 @@ export default function Navbar() {
     "Seafood",
   ];
 
+  const handleLogin = () => {
+    setUser({ name: formData.name || "User" });
+    setShowAuthModal(false);
+    setShowDropdown(false);
+    setFormData({ email: "", password: "", name: "" });
+    navigate("/");
+  };
+
+  const handleRegister = () => {
+    setUser({ name: formData.name || "User" });
+    setShowAuthModal(false);
+    setShowDropdown(false);
+    setFormData({ email: "", password: "", name: "" });
+    navigate("/");
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    setShowDropdown(false);
+    navigate("/"); // Back to home
+  };
+  
   return (
+    <>
     <nav className="sticky top-0 w-full bg-white flex justify-between items-center px-[60px] h-20 border-b border-gray-200 z-50">
       
       {/* Logo */}
@@ -59,49 +84,153 @@ export default function Navbar() {
       <div className="flex items-center gap-6">
 
       {/* Cart Icon */}
-      <div className="cursor-pointer text-xl hover:text-orange-500">
+      <div 
+        className="relative cursor-pointer text-xl hover:text-orange-500"
+        onClick={() => navigate("/cart")} // Redirect to cart page
+      >
         <FaShoppingCart />
       </div>
 
-      {/* Person Dropdown */}
-      <div className="relative group">
-        <div className="cursor-pointer text-xl hover:text-orange-500 flex items-center gap-2">
+      {/* Person Icon */}
+      <div className="relative">
+        <div
+          className="cursor-pointer text-xl hover:text-orange-500 flex items-center gap-2"
+          onClick={() => setShowDropdown(!showDropdown)}
+        >
           <FaUser />
-          <span className="text-sm font-medium">
-            {user ? user.name : ""}
-          </span>
+          <span className="text-sm font-delius">{user ? user.name : ""}</span>
         </div>
 
-        {/* Dropdown */}
-        <div className="absolute right-0 top-full w-44 bg-white border border-gray-200 rounded-lg shadow-lg hidden group-hover:block z-50">
-          {!user && (
-            <div
-              onClick={() => login("Tamanna")}
-              className="px-4 py-2 hover:bg-orange-100 cursor-pointer"
-            >
-              Login
+        {/* Person Dropdown */}
+        {showDropdown && !user && (
+            <div className="absolute right-0 w-35 bg-white border border-gray-200 rounded-lg shadow-lg z-50 flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  setAuthMode("login");
+                  setShowAuthModal(true);
+                }}
+                className="px-4 py-2 bg-white text-base rounded hover:bg-orange-100"
+              >
+                Login
+              </button>
             </div>
           )}
 
-          {user && (
-            <>
-              <div className="px-4 py-2 hover:bg-orange-100 cursor-pointer">
+          {showDropdown && user && (
+            <div className="absolute right-0 font-delius mt-2 w-35 bg-white border border-gray-200 rounded-lg shadow-lg z-50 flex flex-col gap-2">
+              <button
+                onClick={() => {
+                  navigate("/profile");
+                  setShowDropdown(false);
+                }}
+                className="px-4 py-2 hover:bg-orange-100 rounded text-left"
+              >
                 My Profile
-              </div>
-              <div className="px-4 py-2 hover:bg-orange-100 cursor-pointer">
+              </button>
+              <button
+                onClick={() => {
+                  navigate("/orders");
+                  setShowDropdown(false);
+                }}
+                className="px-4 py-2 hover:bg-orange-100 rounded text-left"
+              >
                 My Orders
-              </div>
-              <div
-                onClick={logout}
-                className="px-4 py-2 hover:bg-orange-100 cursor-pointer"
+              </button>
+              <button
+                onClick={handleLogout}
+                className="px-4 py-2 hover:bg-orange-100 rounded text-left"
               >
                 Logout
-              </div>
-            </>
+              </button>
+            </div>
           )}
         </div>
       </div>
-    </div>
     </nav>
-  );
+
+    {/* Auth Modal */}
+    {showAuthModal && (
+      <div className="fixed inset-0 backdrop-blur-sm flex items-center justify-center z-50">
+        <div className="bg-white rounded-lg shadow-lg p-8 w-96">
+          {authMode === "login" && (
+            <div className="flex flex-col gap-4">
+              <h2 className="text-2xl font-bold text-center">Login</h2>
+              <input
+                type="text"
+                placeholder="Email"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="border px-3 py-2 rounded"
+              />
+              <input
+                type="password"
+                placeholder="Password"
+                value={formData.password}
+                onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                className="border px-3 py-2 rounded"
+              />
+              <button
+                onClick={handleLogin}
+                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+              >
+                Login
+              </button>
+              <p className="text-center text-sm text-gray-600">
+                Don't have an account?{" "}
+                <button
+                  onClick={() => setAuthMode("register")}
+                  className="text-orange-500 hover:underline"
+                >
+                  Register
+                </button>
+              </p>
+            </div>
+          )}
+
+          {authMode === "register" && (
+            <div className="flex flex-col gap-4">
+              <h2 className="text-2xl font-bold text-center">Register</h2>
+              <input
+                type="text"
+                placeholder="Name"
+                value={formData.name}
+                onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                className="border px-3 py-2 rounded"
+              />
+              <input
+                  type="text"
+                  placeholder="Email"
+                  value={formData.email}
+                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  className="border px-3 py-2 rounded"
+                />
+                <input
+                  type="password"
+                  placeholder="Password"
+                  value={formData.password}
+                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  className="border px-3 py-2 rounded"
+                />
+                <button
+                  onClick={handleRegister}
+                  className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+                >
+                  Register
+                </button>
+                <p className="text-center text-sm text-gray-600">
+                  Already have an account?{" "}
+                  <button
+                    onClick={() => setAuthMode("login")}
+                    className="text-orange-500 hover:underline"
+                  >
+                    Log in
+                  </button>
+                </p>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </>
+  )
 }
