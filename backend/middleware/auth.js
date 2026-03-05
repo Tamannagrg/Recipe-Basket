@@ -4,6 +4,7 @@ import pool from "../config/db.js";
 export const protect = async (req, res, next) => {
     try{
         const token = req.cookies.token;
+
         if (!token) {
             return res.status(401).json({ message: "Unauthorized" });
         }
@@ -11,7 +12,7 @@ export const protect = async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
         const user = await pool.query(
-            "SELECT id, full_name, email FROM users WHERE id = $1", 
+            "SELECT user_id, full_name, email, role FROM users WHERE user_id = $1", 
             [decoded.id]);
 
         if(user.rows.length === 0) {
@@ -26,3 +27,11 @@ export const protect = async (req, res, next) => {
         return res.status(401).json({ message: "Unauthorized" });
     }
 }
+
+// Only allow admins
+export const isAdmin = (req, res, next) => {
+    if (req.user.role !== "admin") {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    next();
+  };

@@ -2,8 +2,10 @@ import { useState } from "react";
 import "../css/recipes.css"
 import { useNavigate, useLocation } from "react-router-dom";
 import recipesData from "../data/recipesData";
+import Navbar from "../components/Navbar";
+import Footer from "../components/Footer";
 
-export default function Recipes() {
+export default function Recipes({ user, setUser }) {
 
   const [search, setSearch] = useState("");
 
@@ -26,46 +28,50 @@ export default function Recipes() {
   });
 
   return (
-    <div className="recipes-page">
-      <div className="recipes-header">
-        <h1>Our Recipes</h1>
-        <p>
-          Discover a variety of delicious meals made with fresh ingredients
-          delivered right to your door.
-        </p>
+    <>
+      <Navbar user={user} setUser={setUser}/>
+      <div className="recipes-page">
+        <div className="recipes-header">
+          <h1>Our Recipes</h1>
+          <p>
+            Discover a variety of delicious meals made with fresh ingredients
+            delivered right to your door.
+          </p>
 
-        <div className="search-row">
-            <input
-                type="text"
-                placeholder="Search recipes..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="search-input"
-            />
+          <div className="search-row">
+              <input
+                  type="text"
+                  placeholder="Search recipes..."
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  className="search-input"
+              />
 
-            <button
-                className="categories-btn"
-                onClick={() => navigate("/categories")}
-            >
-            See All Categories
-            </button>
+              <button
+                  className="categories-btn"
+                  onClick={() => navigate("/categories")}
+              >
+              See All Categories
+              </button>
+          </div>
+        </div>
+
+        <div className="recipes-grid">
+          {filteredRecipes.map((recipe) => (
+            <div key={recipe.id} className="recipe-card">
+              <img src={recipe.image} alt={recipe.name} />
+              <h3>{recipe.name}</h3>
+              <button
+                onClick={() => navigate(`/recipe/${recipe.id}`)}
+                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
+              >
+                View Recipe
+              </button>
+            </div>
+          ))}
         </div>
       </div>
-
-      <div className="recipes-grid">
-        {filteredRecipes.map((recipe) => (
-          <div key={recipe.id} className="recipe-card">
-            <img src={recipe.image} alt={recipe.name} />
-            <h3>{recipe.name}</h3>
-            <button
-              onClick={() => navigate(`/recipe/${recipe.id}`)}
-              className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
-            >
-              View Recipe
-            </button>
-          </div>
-        ))}
-      </div>
-    </div>
+      <Footer />
+    </>
   );
 }

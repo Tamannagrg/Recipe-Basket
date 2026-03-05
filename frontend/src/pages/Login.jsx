@@ -12,27 +12,15 @@ const Login = ({setUser}) => {
 
   const [error, setError] = useState("");
 
-  // const handleSubmit = () => {
-  //   if (!form.email || !form.password) return;
-
-  //   const userData = {
-  //     name: form.email.split("@")[0],
-  //     email: form.email,
-  //   };
-
-  //   localStorage.setItem("user", JSON.stringify(userData));
-  //   setUser(userData);
-
-  //   navigate("/");
-  // };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
     try {
       const res = await axios.post("http://localhost:8000/api/auth/login", form);
+      //save the logged-in user
       setUser(res.data.user);
-      navigate("/");
+      // Redirect based on role
+      navigate("/"); // customer home
     }catch (err) {
       setError("Invalid email or password");
     }
@@ -43,7 +31,7 @@ const Login = ({setUser}) => {
       <form className="bg-white p-8 rounded-2xl w-96 shadow-lg" onSubmit={handleSubmit}>
 
         <h2 className="text-2xl font-delius mb-6 text-center">Login</h2>
-        {error && <p className="text-white-500 mb-4">{error}</p>}  
+        {error && <p className="text-red-500 mb-4">{error}</p>}  
 
         <input
           type="email"

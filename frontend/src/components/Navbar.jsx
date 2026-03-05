@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { FaShoppingCart, FaUser } from "react-icons/fa";
 import logo from "../assets/logo.png";
@@ -6,6 +6,7 @@ import logo from "../assets/logo.png";
 export default function Navbar({ user, setUser }) {
   const [showDropdown, setShowDropdown] = useState(false);
   const navigate = useNavigate();
+  const dropdownRef = useRef(null);
 
   const categories = [
     "Most Popular",
@@ -24,6 +25,21 @@ export default function Navbar({ user, setUser }) {
     setShowDropdown(false);
     navigate("/");
   };
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
+        setShowDropdown(false);
+      }
+    };
+
+    document.addEventListener("click", handleClickOutside);
+
+    return () => {
+      document.removeEventListener("click", handleClickOutside);
+    };
+  }, []);
 
   return (
     <nav className="sticky top-0 w-full bg-white flex justify-between items-center px-[60px] h-20 border-b border-gray-200 z-50">
@@ -77,42 +93,47 @@ export default function Navbar({ user, setUser }) {
         <div className="relative">
           <div
             className="cursor-pointer text-xl hover:text-orange-500 flex items-center gap-2"
-            onClick={() => {
+            // onClick={() => {
+            //   if (!user) {
+            //     navigate("/login");
+            //   } else {
+            //     setShowDropdown(!showDropdown);
+            //   }
+            // }}
+            onClick={(e) => {
+              e.stopPropagation();   // ⭐ prevents page navigation
               if (!user) {
-                navigate("/login"); // 🔥 THIS is what you wanted
+                navigate("/login");
               } else {
-                setShowDropdown(!showDropdown);
+                setShowDropdown((prev) => !prev);
               }
             }}
           >
             <FaUser />
             {user && (
-              <span className="text-sm font-delius">{user.name}</span>
+              <span className="text-sm font-delius">{user.full_name}</span>
             )}
           </div>
 
           {/* Dropdown only if logged in */}
           {showDropdown && user && (
             <div className="absolute right-0 font-delius mt-2 w-40 bg-white border border-gray-200 rounded-lg shadow-lg z-50 flex flex-col">
-              <button
-                onClick={() => {
-                  navigate("/profile");
-                  setShowDropdown(false);
-                }}
-                className="px-4 py-2 hover:bg-orange-100 text-left"
+
+              <Link
+                to="/profile"
+                className="px-4 py-2 hover:bg-orange-100"
+                onClick={() => setShowDropdown(false)}
               >
                 My Profile
-              </button>
+              </Link>
 
-              <button
-                onClick={() => {
-                  navigate("/orders");
-                  setShowDropdown(false);
-                }}
-                className="px-4 py-2 hover:bg-orange-100 text-left"
+              <Link
+                to="/orders"
+                className="px-4 py-2 hover:bg-orange-100"
+                onClick={() => setShowDropdown(false)}
               >
                 My Orders
-              </button>
+              </Link>
 
               <button
                 onClick={handleLogout}
@@ -120,6 +141,7 @@ export default function Navbar({ user, setUser }) {
               >
                 Logout
               </button>
+
             </div>
           )}
         </div>

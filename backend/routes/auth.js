@@ -22,7 +22,7 @@ const generateToken = (id) => {
 //Register
 router.post("/register", async (req, res) => {
     try{
-        const { full_name,email, password } = req.body;
+        const { full_name,email, password, role} = req.body;
 
         if (!full_name || !email || !password) {
             return res.status(400).json({ message: "All fields are required" });
@@ -36,8 +36,8 @@ router.post("/register", async (req, res) => {
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const newUser = await pool.query(
-            "INSERT INTO users (full_name, email, password) VALUES ($1, $2, $3) RETURNING *", 
-            [full_name, email, hashedPassword]
+            "INSERT INTO users (full_name, email, password, role) VALUES ($1, $2, $3, $4) RETURNING *", 
+            [full_name, email, hashedPassword, role]
         );
 
         const token = generateToken(newUser.rows[0].user_id);
@@ -80,7 +80,8 @@ router.post("/login", async (req, res) => {
         user: {
             user_id: userData.user_id, 
             full_name: userData.full_name, 
-            email: userData.email
+            email: userData.email,
+            role: userData.role
         }
     });
 });
