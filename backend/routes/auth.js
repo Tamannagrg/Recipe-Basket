@@ -24,6 +24,8 @@ router.post("/register", async (req, res) => {
     try{
         const { full_name,email, password, role} = req.body;
 
+        const userRole = role || "customer";
+
         if (!full_name || !email || !password) {
             return res.status(400).json({ message: "All fields are required" });
         }
@@ -37,7 +39,7 @@ router.post("/register", async (req, res) => {
 
         const newUser = await pool.query(
             "INSERT INTO users (full_name, email, password, role) VALUES ($1, $2, $3, $4) RETURNING *", 
-            [full_name, email, hashedPassword, role]
+            [full_name, email, hashedPassword, userRole]
         );
 
         const token = generateToken(newUser.rows[0].user_id);
