@@ -6,11 +6,18 @@ import { protect } from "../middleware/auth.js";
 
 const router = express.Router();
 
+// const cookieOptions = {
+//     httpOnly: true,
+//     secure: process.env.NODE_ENV === "production",
+//     sameSite: 'Strict',
+//     maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+// };
+
 const cookieOptions = {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
-    sameSite: 'Strict',
-    maxAge: 30 * 24 * 60 * 60 * 1000, // 30 days
+    secure: false, // true only in production (https)
+    sameSite: "Lax",
+    maxAge: 30 * 24 * 60 * 60 * 1000,
 };
 
 const generateToken = (id) => {
@@ -55,6 +62,7 @@ router.post("/register", async (req, res) => {
 
 //Login
 router.post("/login", async (req, res) => {
+    try{
     const { email, password } = req.body;
 
     if (!email || !password) {
@@ -86,6 +94,11 @@ router.post("/login", async (req, res) => {
             role: userData.role
         }
     });
+    }catch(error){
+        console.error("Login error:", error);
+        res.status(500).json({ message: "Server error" });
+
+    }
 });
 
 //Me

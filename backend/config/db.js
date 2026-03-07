@@ -11,17 +11,6 @@ const pool = new Pool({
     password: process.env.DB_PASSWORD,
 })
 
-// FORCE connection test
-// pool.connect()
-//   .then(client => {
-//       console.log("Connected to the database");
-//       client.release();
-//   })
-//   .catch(err => {
-//       console.error("Database connection failed:", err);
-//   });
-
-// Just test once without closing the app
 pool.query("SELECT 1")
   .then(() => console.log("Connected to the database"))
   .catch(err => console.error("Database connection failed:", err));
