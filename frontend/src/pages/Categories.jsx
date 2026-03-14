@@ -1,19 +1,18 @@
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
 export default function Categories({ user, setUser }) {
   const navigate = useNavigate();
-  const categories = [
-    "Most Popular",
-    "Pasta",
-    "Noodles",
-    "Veggie",
-    "Meat Lovers",
-    "Sweet",
-    "Healthy",
-    "Seafood",
-  ];
+  const [categories, setCategories] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:8000/api/categories")
+      .then(res => res.json())
+      .then(data => setCategories(data))
+      .catch(err => console.log(err));
+  }, []);
 
   return (
     <>
@@ -38,15 +37,19 @@ export default function Categories({ user, setUser }) {
 
           {/* Categories Grid */}
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-10 justify-center">
-            {categories.map((category, index) => (
-              <div
-                key={index}
-                onClick={() => navigate(`/recipes?category=${category}`)}
-                className="bg-white p-10 rounded-2xl text-center font-semibold text-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer hover:-translate-y-2"
-              >
-                {category}
-              </div>
-            ))}
+            {categories.length === 0 ? (
+              <p>Loading categories...</p>
+            ) : (
+              categories.map((cat) => (
+                <div
+                  key={cat.category_id}
+                  onClick={() => navigate(`/recipes?category=${cat.category_name}`)}
+                  className="bg-white p-10 rounded-2xl text-center font-semibold text-lg shadow-md hover:shadow-xl transition duration-300 cursor-pointer hover:-translate-y-2"
+                >
+                  {cat.category_name}
+                </div>
+              ))
+            )}
           </div>
 
         </div>

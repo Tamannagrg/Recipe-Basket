@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useParams } from "react-router-dom";
-import recipesData from "../data/recipesData";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 

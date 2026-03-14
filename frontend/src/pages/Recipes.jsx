@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useState, useEffect} from "react";
 import "../css/recipes.css"
 import { useNavigate, useLocation } from "react-router-dom";
-import recipesData from "../data/recipesData";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
 export default function Recipes({ user, setUser }) {
 
   const [search, setSearch] = useState("");
+  const [recipes, setRecipes] = useState([]);
 
   const navigate = useNavigate();
 
@@ -15,7 +15,16 @@ export default function Recipes({ user, setUser }) {
   const queryParams = new URLSearchParams(location.search);
   const selectedCategory = queryParams.get("category");
 
-  const filteredRecipes = recipesData.filter((recipe) => {
+  useEffect(() => {
+
+    fetch("http://localhost:8000/api/recipes")
+      .then(res => res.json())
+      .then(data => setRecipes(data))
+      .catch(err => console.log(err));
+
+  }, []);
+
+  const filteredRecipes = recipes.filter((recipe) => {
     const matchesSearch = recipe.name
       .toLowerCase()
       .includes(search.toLowerCase());
@@ -57,19 +66,23 @@ export default function Recipes({ user, setUser }) {
         </div>
 
         <div className="recipes-grid">
-          {filteredRecipes.map((recipe) => (
-            <div key={recipe.id} className="recipe-card">
-              <img src={recipe.image} alt={recipe.name} />
-              <h3>{recipe.name}</h3>
-              <button
-                onClick={() => navigate(`/recipe/${recipe.id}`)}
-                className="px-4 py-2 bg-orange-500 text-white rounded hover:bg-orange-600"
-              >
-                View Recipe
-              </button>
-            </div>
-          ))}
-        </div>
+          {recipes && recipes.length > 0 ? (
+            filteredRecipes.map((recipe) => (
+              <div key={recipe.id} className="recipe-card">
+                <img src={recipe.image} alt={recipe.name} />
+                <h3>{recipe.name}</h3>
+                <button
+                  onClick={() => navigate(`/recipe/${recipe.id}`)}
+                  className="view-btn"
+                >
+                  View Recipe
+                </button>
+              </div>
+            ))
+          ) : (
+            <p className="text-center mt-10">Loading recipes...</p>
+          )}
+</div>
       </div>
       <Footer />
     </>

@@ -72,14 +72,20 @@ router.post("/login", async (req, res) => {
     const user = await pool.query("SELECT * FROM users WHERE email = $1", [email]);
 
     if (user.rows.length === 0) {
-        return res.status(400).json({ message: "User not found" });
+        return res.status(400).json({ message: "Invalid email or password" });
     }
 
     const userData = user.rows[0];
 
     const isMatch = await bcrypt.compare(password, userData.password);
     if (!isMatch) {
-        return res.status(400).json({ message: "Invalid password" });
+        return res.status(400).json({ message: "Invalid email or password" });
+    }
+
+    if (userData.status?.toLowerCase() === "inactive") {
+        return res.status(403).json({
+          message: "Your account is deactivated."
+        });
     }
 
     const token = generateToken(userData.user_id);

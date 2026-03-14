@@ -9,7 +9,7 @@ router.get("/users", async (req, res) => {
   try {
 
     const users = await pool.query(
-      "SELECT user_id, full_name, email, role FROM users WHERE role = 'customer' ORDER BY user_id"
+      "SELECT user_id, full_name, email, role, status FROM users WHERE role = 'customer' ORDER BY user_id"
     );
 
     res.json(users.rows);
@@ -61,6 +61,25 @@ router.delete("/users/:id", async (req, res) => {
 
   } catch (error) {
     console.error("Delete user error:", error);
+    res.status(500).json({ message: "Server error" });
+  }
+});
+
+router.put("/users/:id/status", async (req, res) => {
+  try {
+
+    const { status } = req.body;
+    const { id } = req.params;
+
+    const user = await pool.query(
+      "UPDATE users SET status=$1 WHERE user_id=$2 RETURNING *",
+      [status, id]
+    );
+
+    res.json(user.rows[0]);
+
+  } catch (error) {
+    console.error(error);
     res.status(500).json({ message: "Server error" });
   }
 });

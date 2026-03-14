@@ -38,6 +38,22 @@ export default function Users() {
     setUsers(res.data);
   };
 
+  const toggleStatus = async (user) => {
+
+    const currentStatus = user.status?.toLowerCase();
+  
+    const newStatus =
+      currentStatus === "active"
+        ? "inactive"
+        : "active";
+  
+    await axios.put(
+      `http://localhost:8000/api/admin/users/${user.user_id}/status`,
+      { status: newStatus }
+    );
+  
+    fetchUsers();
+  };
 
   return (
       <div className="flex h-screen bg-yellow-45">
@@ -82,8 +98,7 @@ export default function Users() {
                 <th className="p-3 text-right">ID</th>
                 <th>Name</th>
                 <th>Email</th>
-                <th>Role</th>
-                <th>Action</th>
+                <th>Status</th>
 
               </tr>
 
@@ -98,16 +113,20 @@ export default function Users() {
                   <td className="p-3">{user.user_id}</td>
                   <td>{user.full_name}</td>
                   <td>{user.email}</td>
-                  <td>{user.role}</td>
+                  <td>{user.status}</td>
 
                   <td>
 
-                    <button
-                      onClick={() => { setSelectedUser(user); setShowModal(true); }}
-                      className="text-red-500"
-                    >
-                      Delete
-                    </button>
+                  <button
+                    onClick={() => toggleStatus(user)}
+                    className={`px-3 py-1 rounded text-white ${
+                      user.status?.toLowerCase() === "active"
+                        ? "bg-red-500"
+                        : "bg-green-500"
+                    }`}
+                  >
+                    {user.status?.toLowerCase() === "active" ? "Deactivate" : "Activate"}
+                  </button>
                   </td>
                 </tr>
               ))}

@@ -4,8 +4,10 @@ import dotenv from "dotenv";
 import cookieParser from "cookie-parser";
 
 import authRoutes from "./routes/auth.js";
-import adminRoutes from "./routes/admin.js"
+import adminRoutes from "./routes/admin.js";
 import adminUsers from "./routes/adminUsers.js";
+import recipesRoute from "./routes/recipes.js";
+import categoriesRouter from "./routes/categories.js";
 
 dotenv.config();
 
@@ -22,6 +24,8 @@ app.use(cookieParser());
 app.use("/api/auth", authRoutes);
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin", adminUsers);
+app.use("/api/recipes", recipesRoute);
+app.use("/api/categories", categoriesRouter);
 
 
 const PORT = process.env.PORT || 8000;

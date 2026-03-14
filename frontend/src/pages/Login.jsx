@@ -22,7 +22,13 @@ const Login = ({setUser}) => {
       // Redirect based on role
       navigate("/"); // customer home
     }catch (err) {
-      setError("Invalid email or password");
+
+      if (err.response && err.response.data.message) {
+        setError(err.response.data.message);
+      } else {
+        setError("Login failed");
+      }
+    
     }
   }
 
@@ -36,13 +42,13 @@ const Login = ({setUser}) => {
         <input
           type="email"
           placeholder="Email"
-          className="w-full border p-2 mb-3 rounded"
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
+          className="w-full border p-2 mb-3 rounded" required
+          onChange={(e) => setForm({ ...form, email: e.target.value })} 
         />
 
         <input
           type="password"
-          placeholder="Password"
+          placeholder="Password" required
           className="w-full border p-2 mb-4 rounded"
           onChange={(e) => setForm({ ...form, password: e.target.value })}
         />
