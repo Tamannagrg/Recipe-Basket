@@ -66,7 +66,7 @@ function App() {
         <Route path="/recipes" element={<Recipes user={user} setUser={setUser}/>} />
         <Route path="/categories" element={<Categories user={user} setUser={setUser}/>} />
         <Route path="/about" element={<About user={user} setUser={setUser}/>} />
-        <Route path="/recipe/:id" element={<RecipeDetails user={user} setUser={setUser}/>} />
+        <Route path="/recipes/:id" element={<RecipeDetails user={user} setUser={setUser}/>} />
         <Route path="/cart" element={<CartPage user={user} setUser={setUser}/>} />
 
         {/* Protected Routes */}

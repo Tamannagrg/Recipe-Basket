@@ -3,6 +3,57 @@ import db from "../config/db.js";
 
 const router = express.Router();
 
+/*Get recipes details */
+router.get("/:id", async (req, res) => {
+  const recipeId = req.params.id;
+
+  try {
+
+    const recipeQuery = `
+      SELECT * FROM recipes
+      WHERE recipe_id = $1
+    `;
+
+    const ingredientsQuery = `
+      SELECT i.ingredient_name, ri.quantity, ri.unit
+      FROM recipe_ingredients ri
+      JOIN ingredients i 
+      ON ri.ingredient_id = i.ingredient_id
+      WHERE ri.recipe_id = $1
+    `;
+
+    const stepsQuery = `
+      SELECT step_number, instruction
+      FROM recipe_steps
+      WHERE recipe_id = $1
+      ORDER BY step_number
+    `;
+
+    const nutritionQuery = `
+      SELECT calories, fat, saturated_fat, carbohydrates, sugar, fiber, protein, cholesterol, sodium
+      FROM nutrition
+      WHERE recipe_id = $1
+    `;
+
+    const recipe = await db.query(recipeQuery, [recipeId]);
+    const ingredients = await db.query(ingredientsQuery, [recipeId]);
+    const steps = await db.query(stepsQuery, [recipeId]);
+    const nutrition = await db.query(nutritionQuery, [recipeId]);
+
+    res.json({
+      recipe: recipe.rows[0],
+      ingredients: ingredients.rows,
+      steps: steps.rows,
+      nutrition: nutrition.rows[0]
+    });
+
+  } catch (error) {
+    console.error(error);
+    res.status(500).json(error);
+  }
+});
+
+/* Get every recipes */
 router.get("/", (req, res) => {
 
   const sql = `

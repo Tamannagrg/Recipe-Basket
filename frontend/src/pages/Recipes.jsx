@@ -72,7 +72,7 @@ export default function Recipes({ user, setUser }) {
                 <img src={recipe.image} alt={recipe.name} />
                 <h3>{recipe.name}</h3>
                 <button
-                  onClick={() => navigate(`/recipe/${recipe.id}`)}
+                  onClick={() => navigate(`/recipes/${recipe.id}`)}
                   className="view-btn"
                 >
                   View Recipe
