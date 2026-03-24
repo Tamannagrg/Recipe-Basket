@@ -47,10 +47,10 @@ export default function Sidebar() {
 
         <li>
         <Link 
-            to="/admin/ingredients" 
+            to="/admin/products" 
             className="block px-6 py-2 hover:bg-orange-100"
         >
-            Ingredients
+            Products
         </Link>
         </li>
 
@@ -74,10 +74,10 @@ export default function Sidebar() {
 
         <li>
         <Link 
-            to="/admin/payments" 
+            to="/admin/purchases" 
             className="block px-6 py-2 hover:bg-orange-100"
         >
-            Payments
+            Purchases
         </Link>
         </li>
 

@@ -8,6 +8,12 @@ import adminRoutes from "./routes/admin.js";
 import adminUsers from "./routes/adminUsers.js";
 import recipesRoute from "./routes/recipes.js";
 import categoriesRouter from "./routes/categories.js";
+import cart from "./routes/cart.js";
+
+import adminRecipesRoutes from "./routes/adminRecipes.js";
+import supplierRoutes from "./routes/suppliers.js";
+import purchaseRoutes from "./routes/purchases.js";
+import adminProductsRoutes from "./routes/adminProducts.js";
 
 dotenv.config();
 
@@ -26,7 +32,12 @@ app.use("/api/admin", adminRoutes);
 app.use("/api/admin", adminUsers);
 app.use("/api/recipes", recipesRoute);
 app.use("/api/categories", categoriesRouter);
+app.use("/api/admin", adminProductsRoutes);
+app.use("/api", cart);
 
+app.use("/api/admin", adminRecipesRoutes);
+app.use("/api/suppliers", supplierRoutes);
+app.use("/api/admin", purchaseRoutes);
 
 const PORT = process.env.PORT || 8000;
 

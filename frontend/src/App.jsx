@@ -16,10 +16,10 @@ import MyOrders from "./pages/MyOrders";
 import AdminDashboard from "./pages/admin/Dashboard";
 import Users from "./pages/admin/Users";
 import AdminRecipes from "./pages/admin/Recipes";
-import Ingredients from "./pages/admin/Ingredients";
+import Products from "./pages/admin/Products";
 import Orders from "./pages/admin/Orders";
 import Inventory from "./pages/admin/Inventory";
-import Payments from "./pages/admin/Payments";
+import Purchases from "./pages/admin/Purchases";
 import Analytics from "./pages/admin/Analytics";
 import Settings from "./pages/admin/Settings";
 
@@ -86,10 +86,10 @@ function App() {
         />
         <Route path="/admin/users" element={<Users />} />
         <Route path="/admin/recipes" element={<AdminRecipes />} />
-        <Route path="/admin/ingredients" element={<Ingredients />} />
+        <Route path="/admin/products" element={<Products />} />
         <Route path="/admin/orders" element={<Orders />} />
         <Route path="/admin/inventory" element={<Inventory />} />
-        <Route path="/admin/payments" element={<Payments />} />
+        <Route path="/admin/purchases" element={<Purchases />} />
         <Route path="/admin/analytics" element={<Analytics />} />
         <Route path="/admin/settings" element={<Settings />} />
       </Routes>
