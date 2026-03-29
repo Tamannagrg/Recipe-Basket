@@ -1,37 +1,28 @@
 import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
+import axios from "axios";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
-export default function RecipeDetails() {
-
+export default function RecipeDetails({ user, setUser }) {
   const { id } = useParams();
 
-  const [recipe,setRecipe] = useState(null);
-  const [ingredients,setIngredients] = useState([]);
-  const [steps,setSteps] = useState([]);
-  const [nutrition,setNutrition] = useState(null);
+  const [recipe, setRecipe] = useState(null);
+  const [ingredients, setIngredients] = useState([]);
+  const [steps, setSteps] = useState([]);
+  const [nutrition, setNutrition] = useState(null);
   const [servingSize, setServingSize] = useState(2);
+  const [addedToCart, setAddedToCart] = useState(false);
+  const [cartLoading, setCartLoading] = useState(false);
+  const [cartError, setCartError] = useState("");
 
-  // Format ingredient quantity
-  const formatQuantity = (qty) => {
-    // Convert to number first
-    const num = parseFloat(qty);
-    if (isNaN(num)) return "";      // handles null, undefined, or invalid strings
-    if (Number.isInteger(num)) return num.toString();  // whole number
-    return num.toString();           // decimal like 1.5
-  };
+  // Bumping this counter tells the Navbar to re-fetch the cart badge count
+  const [cartRefreshTrigger, setCartRefreshTrigger] = useState(0);
 
-  // Function to adjust quantities
   const adjustQuantity = (quantity) => {
-    // quantity could be a string like "500g" or "2 tbsp"
-    // We'll separate number and unit
-    const match = quantity.match(/^([\d.\/]+)\s*(.*)$/); // match number + unit
+    const match = quantity?.match(/^([\d.\/]+)\s*(.*)$/);
     if (!match) return quantity;
-
     let [_, numStr, unit] = match;
-
-    // Handle fractions like "1/2"
     let num;
     if (numStr.includes("/")) {
       const [a, b] = numStr.split("/").map(Number);
@@ -39,143 +30,316 @@ export default function RecipeDetails() {
     } else {
       num = parseFloat(numStr);
     }
-
-    const newNum = (num * servingSize) / 2; // scale according to selected serving
+    const newNum = (num * servingSize) / 2;
     return `${newNum} ${unit}`;
   };
 
-  useEffect(()=>{
-
+  useEffect(() => {
     fetch(`http://localhost:8000/api/recipes/${id}`)
-    .then(res=>res.json())
-    .then(data=>{
-      setRecipe(data.recipe);
-      setIngredients(data.ingredients);
-      setSteps(data.steps);
-      setNutrition(data.nutrition);
-    })
-  },[id])
+      .then((res) => res.json())
+      .then((data) => {
+        setRecipe(data.recipe);
+        setIngredients(data.ingredients); // now includes ingredient_id from fixed recipes route
+        setSteps(data.steps);
+        setNutrition(data.nutrition);
+      });
+  }, [id]);
 
-  if(!recipe) return <p>Loading...</p>
+  const handleAddToCart = async () => {
+    setCartLoading(true);
+    setCartError("");
+    setAddedToCart(false);
 
-  return(
+    try {
+      // Use logged-in user's id. Fall back to 1 for local dev only.
+      const user_id = user?.user_id ?? 1;
+
+      // 1. Get or create cart for this user
+      const cartRes = await axios.post("http://localhost:8000/api/cart", {
+        user_id,
+      });
+      const cart_id = cartRes.data.cart_id;
+
+      console.log("Cart ID (add):", cart_id);
+
+      // 2. For each ingredient, pick the first available product and add to cart
+      const results = await Promise.allSettled(
+        ingredients.map(async (ing) => {
+          console.log("INGREDIENT:", ing);
+          try {
+            const productRes = await axios.get(
+              `http://localhost:8000/api/products/by-ingredient/${encodeURIComponent(
+                ing.ingredient_name
+              )}`
+            );
+      
+            const products = productRes.data;
+
+            // Find first product with stock > 0
+            let selectedProduct = null;
+
+            for (const p of products) {
+              const stockRes = await axios.get(
+                `http://localhost:8000/api/products/stock/${p.product_id}`
+              );
+
+              if (stockRes.data.stock > 0) {
+                selectedProduct = p;
+                break;
+              }
+            }
+
+            // If none in stock → take first (for display only)
+            if (!selectedProduct) {
+              selectedProduct = products[0];
+            }
+
+            await axios.post("http://localhost:8000/api/cart/add", {
+              cart_id,
+              product_id: selectedProduct.product_id,
+              ingredient_id: ing.ingredient_id,
+            });
+      
+            if (!products || products.length === 0) {
+              console.log("❌ No product for:", ing.ingredient_name);
+              return;
+            }
+      
+            const product = products[0];
+
+            console.log("INGREDIENT:", ing);
+      
+            console.log("ADDING:", {
+              cart_id,
+              product_id: product.product_id,
+              ingredient_id: ing.ingredient_id,
+            });
+      
+            await axios.post("http://localhost:8000/api/cart/add", {
+              cart_id,
+              product_id: product.product_id,
+              ingredient_id: ing.ingredient_id,
+            });
+      
+          } catch (err) {
+            console.error("❌ ADD FAILED:", ing.ingredient_name, err.response?.data || err.message);
+          }
+        })
+      );
+
+      setAddedToCart(true);
+      // Tell the Navbar to refresh its cart badge
+      setCartRefreshTrigger((prev) => prev + 1);
+      setTimeout(() => setAddedToCart(false), 3000);
+    } catch (err) {
+      console.error("Error adding to cart:", err);
+      setCartError("Something went wrong. Please try again.");
+    } finally {
+      setCartLoading(false);
+    }
+  };
+
+  if (!recipe) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="text-gray-500 text-lg">Loading...</div>
+      </div>
+    );
+  }
+
+  return (
     <>
-    <Navbar/>
-
-    <div className="max-w-6xl mx-auto p-8">
-
-      {/* IMAGE */}
-      <img 
-      src={recipe.image}
-      alt={recipe.recipe_name}
-      className="w-full h-100 object-cover rounded-lg"
+      {/* Pass cartRefreshTrigger so Navbar re-fetches the badge count */}
+      <Navbar
+        user={user}
+        setUser={setUser}
+        cartRefreshTrigger={cartRefreshTrigger}
       />
 
-      {/* TITLE */}
-      <h1 className="text-5xl font-bold mt-6">
-        {recipe.recipe_name}
-      </h1>
+      <div className="max-w-6xl mx-auto p-8">
+        {/* IMAGE */}
+        <img
+          src={recipe.image}
+          alt={recipe.recipe_name}
+          className="w-full h-100 object-cover rounded-lg"
+        />
 
-      <div className="my-4">
-        <p>
-          <span className="font-semibold text-xl">By: {recipe.author_name || "Unknown"} </span>
-        </p>
-        <p className="text-gray-600">
-          Updated on: {recipe.updated_at.split("T")[0]}
-        </p>
-      </div>
+        {/* TITLE */}
+        <h1 className="text-5xl font-bold mt-6">{recipe.recipe_name}</h1>
 
-      {/* DESCRIPTION */}
-      <p className="text-black-600 text-lg mt-4">
-        {recipe.description}
-      </p>
-
-      <div className="flex gap-10 mt-10 text-black-600">
-        <div className="flex flex-col">
-          <span className="font-semibold">Cooking time</span>
-          <span>{recipe.cooking_time}</span>
+        <div className="my-4">
+          <p>
+            <span className="font-semibold text-xl">
+              By: {recipe.author_name || "Unknown"}
+            </span>
+          </p>
+          <p className="text-gray-600">
+            Updated on: {recipe.updated_at?.split("T")[0]}
+          </p>
         </div>
 
-        <div className="flex flex-col">
-          <span className="font-semibold">Servings</span>
-          <span>{recipe.base_servings}</span>
-        </div>
-      </div>
+        <p className="text-gray-700 text-lg mt-4">{recipe.description}</p>
 
-      {/* INGREDIENTS + STEPS */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mt-12">
-
-        {/* Instructions */}
-        <div className="md:col-span-2">
-          <h2 className="text-2xl font-semibold mb-4">Instructions</h2>
-          <ol className="space-y-4 list-decimal ml-6 text-gray-700 leading-relaxed">
-            {steps.map(step=>(
-              <li key={step.step_number}>{step.instruction}</li>
-            ))}
-          </ol>
+        <div className="flex gap-10 mt-10">
+          <div className="flex flex-col">
+            <span className="font-semibold">Cooking time</span>
+            <span className="text-gray-600">{recipe.cooking_time}</span>
+          </div>
+          <div className="flex flex-col">
+            <span className="font-semibold">Servings</span>
+            <span className="text-gray-600">{recipe.base_servings}</span>
+          </div>
         </div>
-        
-        {/* Ingredients + Nutrition + Add to Cart */}
-        <div className="md:col-span-1 sticky top-24 self-start">
-          <div className="bg-gray-50 p-6 rounded-l shadow-md">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-2xl font-semibold">Ingredients</h2>
-              <div className="flex gap-2">
-                {[2, 4, 6].map((size) => (
-                  <button
-                    key={size}
-                    onClick={() => setServingSize(size)}
-                    className={`px-4 py-1 rounded-lg font-medium border ${
-                      servingSize === size
-                        ? "bg-orange-500 text-white border-orange-500"
-                        : "bg-white text-gray-700 border-gray-300 hover:bg-gray-200"
-                    }`}
-                  >
-                    {size}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <ul className="space-y-2 text-gray-700">
-              {ingredients.map((ing,index)=>(
-                <li key={index}>
-                  {adjustQuantity(ing.quantity)}{ing.unit} {ing.ingredient_name}
-                </li>
+
+        {/* INGREDIENTS + STEPS */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-12 mt-12">
+          {/* Instructions */}
+          <div className="md:col-span-2">
+            <h2 className="text-2xl font-semibold mb-4">Instructions</h2>
+            <ol className="space-y-4 list-decimal ml-6 text-gray-700 leading-relaxed">
+              {steps.map((step) => (
+                <li key={step.step_number}>{step.instruction}</li>
               ))}
-            </ul>
-
-            <button className="mt-6 w-full bg-orange-500 hover:bg-orange-600 transition text-white px-6 py-3 rounded-lg">
-              Add Items to Cart
-            </button>
+            </ol>
           </div>
 
-          {nutrition && (
-            <div className="mt-10">
-              <div className="bg-gray-50 p-6 rounded-l shadow-md">
-                <h2 className="text-xl font-semibold mb-4">Nutrition (per serving)</h2>
-                <div className="grid grid-cols-1 gap-2 text-gray-700">
-                  <p>Calories: {nutrition.calories}kcal</p>
-                  <p>Fat: {nutrition.fat}g</p>
-                  <p>Saturated Fat: {nutrition.saturated_fat}g</p>
-                  <p>Carbs: {nutrition.carbohydrates}g</p>
-                  <p>Sugar: {nutrition.sugar}g</p>
-                  <p>Fiber: {nutrition.fiber}g</p>
-                  <p>Protein: {nutrition.protein}g</p>
-                  <p>Cholesterol: {nutrition.cholesterol}mg</p>
-                  <p>Sodium: {nutrition.sodium}mg</p>
+          {/* Ingredients sidebar */}
+          <div className="md:col-span-1 sticky top-24 self-start">
+            <div className="bg-gray-50 p-6 rounded-xl shadow-md">
+              <div className="flex items-center justify-between mb-4">
+                <h2 className="text-2xl font-semibold">Ingredients</h2>
+                <div className="flex gap-2">
+                  {[2, 4, 6].map((size) => (
+                    <button
+                      key={size}
+                      onClick={() => setServingSize(size)}
+                      className={`px-4 py-1 rounded-lg font-medium border ${
+                        servingSize === size
+                          ? "bg-orange-500 text-white border-orange-500"
+                          : "bg-white text-gray-700 border-gray-300 hover:bg-gray-200"
+                      }`}
+                    >
+                      {size}
+                    </button>
+                  ))}
                 </div>
               </div>
+
+              <ul className="space-y-2 text-gray-700">
+                {ingredients.map((ing, index) => (
+                  <li key={index}>
+                    {adjustQuantity(ing.quantity)}
+                    {ing.unit} {ing.ingredient_name}
+                  </li>
+                ))}
+              </ul>
+
+              {/* Success banner */}
+              {addedToCart && (
+                <div className="mt-4 flex items-center gap-2 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg">
+                  <svg
+                    className="w-5 h-5 flex-shrink-0"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                  >
+                    <path
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      strokeWidth={2}
+                      d="M5 13l4 4L19 7"
+                    />
+                  </svg>
+                  <span className="text-sm font-medium">
+                    Ingredients added to the cart!
+                  </span>
+                </div>
+              )}
+
+              {/* Error banner */}
+              {cartError && (
+                <div className="mt-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+                  {cartError}
+                </div>
+              )}
+
+              <button
+                onClick={handleAddToCart}
+                disabled={cartLoading}
+                className={`mt-6 w-full transition text-white px-6 py-3 rounded-lg font-medium ${
+                  cartLoading
+                    ? "bg-orange-300 cursor-not-allowed"
+                    : "bg-orange-500 hover:bg-orange-600"
+                }`}
+              >
+                {cartLoading ? (
+                  <span className="flex items-center justify-center gap-2">
+                    <svg
+                      className="animate-spin h-4 w-4"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                    >
+                      <circle
+                        className="opacity-25"
+                        cx="12"
+                        cy="12"
+                        r="10"
+                        stroke="currentColor"
+                        strokeWidth="4"
+                      />
+                      <path
+                        className="opacity-75"
+                        fill="currentColor"
+                        d="M4 12a8 8 0 018-8v8H4z"
+                      />
+                    </svg>
+                    Adding...
+                  </span>
+                ) : (
+                  "Add Items to Cart"
+                )}
+              </button>
             </div>
-          )}
 
+            {/* Nutrition */}
+            {nutrition && (
+              <div className="mt-6 bg-gray-50 p-6 rounded-xl shadow-md">
+                <h2 className="text-xl font-semibold mb-4">
+                  Nutrition (per serving)
+                </h2>
+                <div className="grid grid-cols-1 gap-2 text-gray-700 text-sm">
+                  {[
+                    ["Calories", nutrition.calories, "kcal"],
+                    ["Fat", nutrition.fat, "g"],
+                    ["Saturated Fat", nutrition.saturated_fat, "g"],
+                    ["Carbohydrates", nutrition.carbohydrates, "g"],
+                    ["Sugar", nutrition.sugar, "g"],
+                    ["Fiber", nutrition.fiber, "g"],
+                    ["Protein", nutrition.protein, "g"],
+                    ["Cholesterol", nutrition.cholesterol, "mg"],
+                    ["Sodium", nutrition.sodium, "mg"],
+                  ].map(([label, value, unit], i, arr) => (
+                    <div
+                      key={label}
+                      className={`flex justify-between pb-1 ${
+                        i < arr.length - 1 ? "border-b" : ""
+                      }`}
+                    >
+                      <span>{label}</span>
+                      <span className="font-medium">
+                        {value}
+                        {unit}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-
       </div>
 
-
-    </div>
-
-    <Footer/>
+      <Footer />
     </>
-  )
+  );
 }

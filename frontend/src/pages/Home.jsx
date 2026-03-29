@@ -1,13 +1,16 @@
+import {useState} from "react";
 import { useNavigate, Link } from "react-router-dom";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
 export default function Home({ user, setUser }) {
   const navigate = useNavigate();
+
+  const [cartRefreshTrigger, setCartRefreshTrigger] = useState(0);
   
   return (
     <>
-      <Navbar user={user} setUser={setUser} />
+      <Navbar user={user} setUser={setUser} cartRefreshTrigger={cartRefreshTrigger}/>
 
       <div className="home">
         <section className="hero">

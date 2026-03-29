@@ -9,6 +9,7 @@ import adminUsers from "./routes/adminUsers.js";
 import recipesRoute from "./routes/recipes.js";
 import categoriesRouter from "./routes/categories.js";
 import cart from "./routes/cart.js";
+import products from "./routes/products.js";
 
 import adminRecipesRoutes from "./routes/adminRecipes.js";
 import supplierRoutes from "./routes/suppliers.js";
@@ -34,6 +35,7 @@ app.use("/api/recipes", recipesRoute);
 app.use("/api/categories", categoriesRouter);
 app.use("/api/admin", adminProductsRoutes);
 app.use("/api", cart);
+app.use("/api", products);
 
 app.use("/api/admin", adminRecipesRoutes);
 app.use("/api/suppliers", supplierRoutes);

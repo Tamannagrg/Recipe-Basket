@@ -4,40 +4,49 @@ import pool from "../config/db.js";
 const router = express.Router();
 
 router.post("/cart", async (req, res) => {
-    if (!req.body) {
-      return res.status(400).json({ error: "Request body missing" });
+  const { user_id } = req.body;
+
+  if (!user_id) {
+    return res.status(400).json({ error: "user_id is required" });
+  }
+
+  try {
+    // Try to get existing cart
+    const existingCart = await pool.query(
+      "SELECT * FROM cart WHERE user_id = $1",
+      [user_id]
+    );
+
+    if (existingCart.rows.length > 0) {
+      return res.json(existingCart.rows[0]);
     }
-  
-    const { user_id } = req.body;
-  
-    if (!user_id) {
-      return res.status(400).json({ error: "user_id is required" });
-    }
-  
-    try {
+
+    // Insert new cart
+    const newCart = await pool.query(
+      "INSERT INTO cart (user_id) VALUES ($1) RETURNING *",
+      [user_id]
+    );
+
+    res.json(newCart.rows[0]);
+
+  } catch (err) {
+    // 🔥 Handle duplicate error (IMPORTANT)
+    if (err.code === "23505") {
       const existingCart = await pool.query(
         "SELECT * FROM cart WHERE user_id = $1",
         [user_id]
       );
-  
-      if (existingCart.rows.length > 0) {
-        return res.json(existingCart.rows[0]);
-      }
-  
-      const newCart = await pool.query(
-        "INSERT INTO cart (user_id) VALUES ($1) RETURNING *",
-        [user_id]
-      );
-  
-      res.json(newCart.rows[0]);
-    } catch (err) {
-      console.error(err);
-      res.status(500).send("Error creating cart");
+      return res.json(existingCart.rows[0]);
     }
-  });
+
+    console.error(err);
+    res.status(500).send("Error creating cart");
+  }
+});
 
   router.post("/cart/add", async (req, res) => {
     const { cart_id, product_id, ingredient_id } = req.body;
+    console.log("REQ BODY:", req.body);
   
     if (!cart_id || !product_id || !ingredient_id) {
       return res.status(400).json({ error: "cart_id, product_id, ingredient_id are required" });
@@ -62,9 +71,9 @@ router.post("/cart", async (req, res) => {
       );
       const inCart = parseInt(cartQuery.rows[0].in_cart);
   
-      if (inCart + 1 > totalStock) {
-        return res.status(400).json({ error: "Not enough stock available" });
-      }
+      // if (inCart + 1 > totalStock) {
+      //   return res.status(400).json({ error: "Not enough stock available" });
+      // }
   
       // 3️⃣ Check if item already exists (active or inactive)
       const existingItem = await pool.query(
@@ -103,10 +112,9 @@ router.post("/cart", async (req, res) => {
   });
 
   router.get("/cart/:cart_id", async (req, res) => {
-    const { cart_id } = req.params;
+    const cart_id = parseInt(req.params.cart_id);
   
     try {
-      // Fetch all active cart items with product, ingredient, brand details
       const itemsQuery = await pool.query(
         `SELECT ci.cart_item_id,
                 ci.quantity,
@@ -114,34 +122,55 @@ router.post("/cart", async (req, res) => {
                 p.product_id,
                 p.weight,
                 p.price,
+                i.ingredient_id,
                 i.ingredient_name,
-                b.brand_name
+                b.brand_name,
+                COALESCE(SUM(pu.quantity), 0) AS stock
          FROM cart_items ci
          LEFT JOIN products p ON ci.product_id = p.product_id
          LEFT JOIN ingredients i ON ci.ingredient_id = i.ingredient_id
          LEFT JOIN brands b ON p.brand_id = b.brand_id
-         WHERE ci.cart_id = $1`,
+         LEFT JOIN purchases pu ON p.product_id = pu.product_id
+         WHERE ci.cart_id = $1
+         GROUP BY ci.cart_item_id, p.product_id, i.ingredient_id, b.brand_name`,
         [cart_id]
       );
   
-      const items = itemsQuery.rows.map(item => {
-        // If product price or quantity is missing, mark as out of stock
-        const outOfStock = !item.price || item.quantity <= 0;
+      console.log("ROWS:", itemsQuery.rows);
   
-        return {
-          cart_item_id: item.cart_item_id,
-          ingredient_name: item.ingredient_name,
-          brand_name: item.brand_name,
-          product_id: item.product_id,
-          weight: item.weight,
-          quantity: outOfStock ? 0 : item.quantity,
-          price: outOfStock ? 0 : item.price,
-          outOfStock
-        };
-      });
+      const items = itemsQuery.rows.map(item => ({
+        cart_item_id: item.cart_item_id,
+        ingredient_id: item.ingredient_id, // 🔥 IMPORTANT (needed below)
+        ingredient_name: item.ingredient_name,
+        brand_name: item.brand_name,
+        product_id: item.product_id,
+        weight: item.weight,
+        quantity: item.quantity,
+        price: item.price || 0,
+        is_active: item.is_active,
+        stock: parseInt(item.stock)
+      }));
+  
+      // ✅ ADD YOUR LOGIC HERE 👇
+      for (let item of items) {
+        const alternatives = await pool.query(
+          `SELECT p.product_id
+           FROM products p
+           JOIN purchases pu ON p.product_id = pu.product_id
+           WHERE p.ingredient_id = $1
+           GROUP BY p.product_id
+           HAVING SUM(pu.quantity) > 0`,
+          [item.ingredient_id]   // 🔥 FIX: use ingredient_id NOT product_id
+        );
+  
+        item.noAlternative = alternatives.rows.length === 0;
+      }
   
       // Calculate total price
-      const total_price = items.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+      const total_price = items.reduce(
+        (sum, item) => sum + item.price * item.quantity,
+        0
+      );
   
       res.json({
         cart_id,
@@ -249,7 +278,7 @@ router.post("/cart", async (req, res) => {
   
     try {
       const removed = await pool.query(
-        `UPDATE cart_items SET is_active = FALSE WHERE cart_item_id = $1 RETURNING *`,
+        `UPDATE cart_items SET is_active = FALSE, quantity = 0 WHERE cart_item_id = $1`,
         [cart_item_id]
       );
   
@@ -285,4 +314,27 @@ router.post("/cart", async (req, res) => {
       res.status(500).send("Error switching product");
     }
   });
+
+  router.post("/cart/clear", async (req, res) => {
+    const { cart_id } = req.body;
+  
+    if (!cart_id) {
+      return res.status(400).json({ error: "cart_id is required" });
+    }
+  
+    try {
+      // Option 1 (recommended): HARD DELETE
+      await pool.query(
+        `DELETE FROM cart_items WHERE cart_id = $1`,
+        [cart_id]
+      );
+  
+      res.json({ message: "Cart cleared successfully" });
+  
+    } catch (err) {
+      console.error("Error clearing cart:", err);
+      res.status(500).json({ error: "Error clearing cart" });
+    }
+  });
+  
   export default router;

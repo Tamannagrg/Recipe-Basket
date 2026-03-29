@@ -15,7 +15,11 @@ router.get("/:id", async (req, res) => {
     `;
 
     const ingredientsQuery = `
-      SELECT i.ingredient_name, ri.quantity, ri.unit
+      SELECT 
+        ri.ingredient_id,
+        i.ingredient_name, 
+        ri.quantity, 
+        ri.unit
       FROM recipe_ingredients ri
       JOIN ingredients i 
       ON ri.ingredient_id = i.ingredient_id
