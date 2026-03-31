@@ -12,7 +12,7 @@ const Register = ({ setUser }) => {
     confirmPassword: ""
   });
 
-  const [errors, setErrors] = useState("");
+  const [errors, setErrors] = useState({});
 
   const validate = () => {
     let newErrors = {};

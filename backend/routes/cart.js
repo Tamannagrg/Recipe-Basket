@@ -86,8 +86,7 @@ router.post("/cart", async (req, res) => {
         // Reactivate if inactive, and increase quantity
         const updated = await pool.query(
           `UPDATE cart_items
-           SET quantity = quantity + 1,
-               is_active = TRUE
+           SET is_active = TRUE
            WHERE cart_item_id = $1
            RETURNING *`,
           [existingItem.rows[0].cart_item_id]

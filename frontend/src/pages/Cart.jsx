@@ -355,7 +355,7 @@ export default function CartPage({ user, setUser }) {
         cart_item_id,
       });
   
-    } catch (err) {c
+    } catch (err) {
       console.error("Remove error:", err);
     }
   };
@@ -541,6 +541,7 @@ export default function CartPage({ user, setUser }) {
                     )}
 
                     <button
+                      onClick={() => navigate("/checkout")}
                       disabled={activeItems.length === 0}
                       className={`w-full mt-2 py-3 rounded-xl font-semibold text-white transition ${
                         activeItems.length === 0

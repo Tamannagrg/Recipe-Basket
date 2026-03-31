@@ -11,7 +11,8 @@ import RecipeDetails from "./pages/RecipeDetails";
 import CartPage from "./pages/Cart";
 import Profile from "./pages/Profile";
 import MyOrders from "./pages/MyOrders";
-
+import Checkout from "./pages/Checkout";
+import OrderSuccess from "./pages/OrderSuccess";
 
 import AdminDashboard from "./pages/admin/Dashboard";
 import Users from "./pages/admin/Users";
@@ -68,6 +69,8 @@ function App() {
         <Route path="/about" element={<About user={user} setUser={setUser}/>} />
         <Route path="/recipes/:id" element={<RecipeDetails user={user} setUser={setUser}/>} />
         <Route path="/cart" element={<CartPage user={user} setUser={setUser}/>} />
+        <Route path="/checkout" element={<Checkout user={user} setUser={setUser}/>} />
+        <Route path="/order-success" element={<OrderSuccess user={user} setUser={setUser} />} />
 
         {/* Protected Routes */}
         <Route path="/profile" element={<Profile user={user} />} />
@@ -91,7 +94,7 @@ function App() {
         <Route path="/admin/inventory" element={<Inventory />} />
         <Route path="/admin/purchases" element={<Purchases />} />
         <Route path="/admin/analytics" element={<Analytics />} />
-        <Route path="/admin/settings" element={<Settings />} />
+        <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
       </Routes>
       {/* <Footer /> */}
     </>
