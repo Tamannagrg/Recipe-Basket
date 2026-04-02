@@ -13,6 +13,8 @@ export default function Checkout({ user, setUser }) {
   const [submitting, setSubmitting] = useState(false);
   const [excludedItems, setExcludedItems] = useState([]);
 
+  const [esewaFields, setEsewaFields] = useState(null);
+
   const [formData, setFormData] = useState({
     full_name: user?.full_name || "",
     phone: "",
@@ -35,6 +37,13 @@ export default function Checkout({ user, setUser }) {
 
     fetchCheckoutData();
   }, [user]);
+
+  // When esewaFields are set, auto-submit the hidden form to redirect user to eSewa
+  useEffect(() => {
+    if (esewaFields) {
+      document.getElementById("esewa-form").submit();
+    }
+  }, [esewaFields]);
 
   const fetchCheckoutData = async () => {
     try {
@@ -93,12 +102,10 @@ export default function Checkout({ user, setUser }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-
     setFormData((prev) => ({
       ...prev,
       [name]: value,
     }));
-
     setErrors((prev) => ({
       ...prev,
       [name]: "",
@@ -107,7 +114,6 @@ export default function Checkout({ user, setUser }) {
 
   const validateForm = () => {
     const newErrors = {};
-
     if (!formData.full_name.trim()) {
       newErrors.full_name = "Full name is required";
     }
@@ -133,6 +139,7 @@ export default function Checkout({ user, setUser }) {
     return Object.keys(newErrors).length === 0;
   };
 
+  //Cash on Delivery flow
   const handlePlaceOrder = async () => {
     if (!validateForm()) return;
 
@@ -169,12 +176,14 @@ export default function Checkout({ user, setUser }) {
     }
   };
 
-  const handleKhalti = async () => {
+  //eSewa flow
+  const handleEsewa = async () => {
     if (!validateForm()) return;
 
     try {
       setSubmitting(true);
 
+      // Step 1: Create the order first (payment_method = "eSewa")
       const payload = {
         user_id: user.user_id,
         full_name: formData.full_name,
@@ -183,26 +192,25 @@ export default function Checkout({ user, setUser }) {
         city: formData.city,
         landmark: formData.landmark,
         delivery_note: formData.delivery_note,
-        payment_method: "Khalti",
+        payment_method: "eSewa",
       };
 
-      const res = await axios.post("http://localhost:8000/api/orders", payload);
+      const orderRes = await axios.post("http://localhost:8000/api/orders", payload);
 
-      // For now, just show success page.
-      // Later replace this with Khalti initiate API and redirect to payment_url.
-      navigate("/order-success", {
-        state: {
-          order_id: res.data.order_id,
-          total_amount: res.data.total_amount,
-          payment_status: res.data.payment_status,
-          payment_method: res.data.payment_method,
-          order_status: res.data.order_status,
-        },
-      });
+      const { order_id } = orderRes.data;
+
+      // Step 2: Get signed payment fields from backend
+      const esewaRes = await axios.post(
+        "http://localhost:8000/api/esewa/initiate",
+        { order_id, user_id: user.user_id }
+      );
+
+      // Step 3: Set fields — the useEffect above will auto-submit the hidden form
+      setEsewaFields(esewaRes.data);
+
     } catch (error) {
-      console.error("Error creating Khalti order:", error);
-      alert(error.response?.data?.error || "Failed to continue with Khalti");
-    } finally {
+      console.error("ESewa error:", error);
+      alert(error.response?.data?.error || "Failed to initiate eSewa payment");
       setSubmitting(false);
     }
   };
@@ -224,6 +232,32 @@ export default function Checkout({ user, setUser }) {
   return (
     <>
       <Navbar user={user} setUser={setUser} />
+
+      {/*
+        Hidden eSewa form — rendered when esewaFields is set.
+        The useEffect auto-submits it, redirecting the browser to eSewa's payment page.
+        This must be a real HTML form POST because eSewa doesn't accept axios/fetch requests.
+      */}
+      {esewaFields && (
+        <form
+          id="esewa-form"
+          method="POST"
+          action="https://rc-epay.esewa.com.np/api/epay/main/v2/form"
+          style={{ display: "none" }}
+        >
+          <input type="hidden" name="amount"                   value={esewaFields.amount} />
+          <input type="hidden" name="tax_amount"               value={esewaFields.tax_amount} />
+          <input type="hidden" name="total_amount"             value={esewaFields.total_amount} />
+          <input type="hidden" name="transaction_uuid"         value={esewaFields.transaction_uuid} />
+          <input type="hidden" name="product_code"             value={esewaFields.product_code} />
+          <input type="hidden" name="product_service_charge"   value={esewaFields.product_service_charge} />
+          <input type="hidden" name="product_delivery_charge"  value={esewaFields.product_delivery_charge} />
+          <input type="hidden" name="success_url"              value={esewaFields.success_url} />
+          <input type="hidden" name="failure_url"              value={esewaFields.failure_url} />
+          <input type="hidden" name="signed_field_names"       value={esewaFields.signed_field_names} />
+          <input type="hidden" name="signature"                value={esewaFields.signature} />
+        </form>
+      )}
 
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-6xl mx-auto px-6 py-10">
@@ -404,11 +438,17 @@ export default function Checkout({ user, setUser }) {
                     <input
                       type="radio"
                       name="payment_method"
-                      value="Khalti"
-                      checked={formData.payment_method === "Khalti"}
+                      value="eSewa"
+                      checked={formData.payment_method === "eSewa"}
                       onChange={handleChange}
                     />
-                    <span>Khalti</span>
+                    {/* eSewa logo + label */}
+                    <span className="flex items-center gap-2">
+                      <span className="bg-green-500 text-white text-xs font-bold px-2 py-0.5 rounded">
+                        eSewa
+                      </span>
+                      <span>eSewa</span>
+                    </span>
                   </label>
                 </div>
 
@@ -423,18 +463,14 @@ export default function Checkout({ user, setUser }) {
                     </button>
                   ) : (
                     <button
-                      onClick={handleKhalti}
+                      onClick={handleEsewa}
                       disabled={submitting}
                       className="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-lg font-semibold disabled:opacity-60"
                     >
-                      {submitting ? "Processing..." : "Pay with Khalti"}
+                      {submitting ? "Redirecting to eSewa..." : "Pay with eSewa"}
                     </button>
                   )}
                 </div>
-
-                <p className="text-xs text-gray-500 mt-3">
-                  Khalti button is ready in UI. Next you can connect the actual payment gateway.
-                </p>
               </div>
             </div>
           </div>

@@ -24,6 +24,9 @@ import Purchases from "./pages/admin/Purchases";
 import Analytics from "./pages/admin/Analytics";
 import Settings from "./pages/admin/Settings";
 
+import PaymentSuccess from "./pages/PaymentSuccess";
+import PaymentFailed from "./pages/PaymentFailed";
+
 axios.defaults.withCredentials = true;
 
 function App() {
@@ -72,9 +75,12 @@ function App() {
         <Route path="/checkout" element={<Checkout user={user} setUser={setUser}/>} />
         <Route path="/order-success" element={<OrderSuccess user={user} setUser={setUser} />} />
 
+        <Route path="/payment-success" element={<PaymentSuccess user={user} setUser={setUser} />} />
+        <Route path="/payment-failed" element={<PaymentFailed user={user} setUser={setUser} />} />
+
         {/* Protected Routes */}
-        <Route path="/profile" element={<Profile user={user} />} />
-        <Route path="/orders" element={<MyOrders user={user} />} />
+        <Route path="/profile" element={<Profile user={user} setUser={setUser}/>} />
+        <Route path="/orders" element={<MyOrders user={user} setUser={setUser}/>} />
 
         {/* Admin Pages*/}
         {/* <Route path="/admin/dashboard" element={<AdminDashboard />} /> */}

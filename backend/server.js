@@ -18,6 +18,8 @@ import purchaseRoutes from "./routes/purchases.js";
 import adminProductsRoutes from "./routes/adminProducts.js";
 import adminOrdersRoutes from "./routes/adminOrders.js";
 
+import esewaRoutes from "./routes/esewa.js";
+
 dotenv.config();
 
 const app = express();
@@ -44,6 +46,8 @@ app.use("/api/suppliers", supplierRoutes);
 app.use("/api/admin", purchaseRoutes);
 app.use("/api/admin", adminProductsRoutes);
 app.use("/api/admin", adminOrdersRoutes);
+
+app.use("/api", esewaRoutes);
 
 const PORT = process.env.PORT || 8000;
 
