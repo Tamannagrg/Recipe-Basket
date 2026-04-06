@@ -3,7 +3,7 @@ import pool from "../config/db.js";
 
 const router = express.Router();
 
-// Get all orders with basic info
+// Get all orders
 router.get("/orders", async (req, res) => {
   try {
     const result = await pool.query(
@@ -74,7 +74,7 @@ router.get("/orders/:order_id", async (req, res) => {
     const itemsResult = await pool.query(
       `SELECT *
        FROM order_items
-       WHERE order_id = $1
+       WHERE order_item = $1
        ORDER BY order_item_id ASC`,
       [order_id]
     );
@@ -173,6 +173,50 @@ router.put("/orders/:order_id/payment-status", async (req, res) => {
   } catch (err) {
     console.error("Error updating payment status:", err);
     res.status(500).json({ error: "Failed to update payment status" });
+  }
+});
+
+// Low stock alerts
+router.get("/low-stock-alerts", async (req, res) => {
+  try {
+    const result = await pool.query(`
+      SELECT
+        p.product_id,
+        i.ingredient_name,
+        b.brand_name,
+        p.weight,
+        GREATEST(
+          COALESCE(pu.total_purchased, 0) - COALESCE(oi.total_ordered, 0),
+          0
+        ) AS stock_quantity,
+        CASE
+          WHEN GREATEST(COALESCE(pu.total_purchased, 0) - COALESCE(oi.total_ordered, 0), 0) = 0 THEN 'out_of_stock'
+          WHEN GREATEST(COALESCE(pu.total_purchased, 0) - COALESCE(oi.total_ordered, 0), 0) <= 5 THEN 'low_stock'
+          ELSE 'in_stock'
+        END AS stock_status
+      FROM products p
+      JOIN ingredients i ON p.ingredient_id = i.ingredient_id
+      JOIN brands b ON p.brand_id = b.brand_id
+      LEFT JOIN (
+        SELECT product_id, SUM(quantity) AS total_purchased
+        FROM purchases
+        GROUP BY product_id
+      ) pu ON pu.product_id = p.product_id
+      LEFT JOIN (
+        SELECT oi.product_id, SUM(oi.quantity) AS total_ordered
+        FROM order_items oi
+        JOIN orders o ON o.order_id = oi.order_item
+        WHERE o.order_status IN ('Confirmed', 'Preparing', 'Out for Delivery', 'Delivered')
+        GROUP BY oi.product_id
+      ) oi ON oi.product_id = p.product_id
+      WHERE GREATEST(COALESCE(pu.total_purchased, 0) - COALESCE(oi.total_ordered, 0), 0) <= 5
+      ORDER BY stock_quantity ASC, i.ingredient_name, b.brand_name
+    `);
+
+    res.json(result.rows);
+  } catch (err) {
+    console.error("Error fetching low stock alerts:", err);
+    res.status(500).json({ error: "Failed to fetch low stock alerts" });
   }
 });
 

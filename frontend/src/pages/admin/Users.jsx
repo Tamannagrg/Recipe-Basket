@@ -3,171 +3,203 @@ import axios from "axios";
 import Sidebar from "./Sidebar";
 
 export default function Users() {
-
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
-  const [showModal, setShowModal] = useState(false); // modal state
-  const [selectedUser, setSelectedUser] = useState(null); // user to delete
+  const [loading, setLoading] = useState(false);
+  const [actionLoadingId, setActionLoadingId] = useState(null);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     fetchUsers();
   }, []);
 
-
   const fetchUsers = async () => {
+    try {
+      setLoading(true);
+      setError("");
 
-    const res = await axios.get(
-      "http://localhost:8000/api/admin/users"
-    );
-
-    setUsers(res.data);
+      const res = await axios.get("http://localhost:8000/api/admin/users");
+      setUsers(res.data);
+    } catch (err) {
+      console.error("Error fetching users:", err);
+      setError("Failed to load users.");
+    } finally {
+      setLoading(false);
+    }
   };
 
-
   const searchUsers = async () => {
-
-    if (!search) {
-      fetchUsers();
-      return;
+    try {
+      const trimmedSearch = search.trim();
+  
+      if (!trimmedSearch) {
+        fetchUsers();
+        return;
+      }
+  
+      const res = await axios.get(
+        `http://localhost:8000/api/admin/users/search?query=${encodeURIComponent(trimmedSearch)}`
+      );
+  
+      setUsers(res.data);
+    } catch (err) {
+      console.error("Search error:", err);
     }
-
-    const res = await axios.get(
-      `http://localhost:8000/api/admin/users/search?query=${search}`
-    );
-
-    setUsers(res.data);
   };
 
   const toggleStatus = async (user) => {
+    try {
+      setActionLoadingId(user.user_id);
+      setError("");
 
-    const currentStatus = user.status?.toLowerCase();
-  
-    const newStatus =
-      currentStatus === "active"
-        ? "inactive"
-        : "active";
-  
-    await axios.put(
-      `http://localhost:8000/api/admin/users/${user.user_id}/status`,
-      { status: newStatus }
-    );
-  
-    fetchUsers();
+      const currentStatus = user.status?.toLowerCase();
+      const newStatus = currentStatus === "active" ? "inactive" : "active";
+
+      await axios.put(
+        `http://localhost:8000/api/admin/users/${user.user_id}/status`,
+        { status: newStatus }
+      );
+
+      setUsers((prevUsers) =>
+        prevUsers.map((u) =>
+          u.user_id === user.user_id ? { ...u, status: newStatus } : u
+        )
+      );
+    } catch (err) {
+      console.error("Error updating status:", err);
+      setError("Failed to update user status.");
+    } finally {
+      setActionLoadingId(null);
+    }
+  };
+
+  const handleKeyDown = (e) => {
+    if (e.key === "Enter") {
+      searchUsers();
+    }
   };
 
   return (
-      <div className="flex h-screen bg-yellow-45">
-        <Sidebar />
-        <div className="flex-1 p-8 overflow-y-auto">
+    <div className="flex min-h-screen">
+      <Sidebar />
 
-          <h1 className="text-2xl font-bold mb-6">
-            Users Management
-          </h1>
+      <div className="flex-1 p-8 overflow-y-auto">
+        <div className="flex justify-between items-center mb-6">
+          <h1 className="text-2xl font-bold text-gray-800">Users Management</h1>
+        </div>
 
+        {/* Search */}
+        <div className="flex flex-wrap gap-3 mb-6">
+        <input
+          type="text"
+          placeholder="Search users..."
+          className="border p-2 rounded w-64"
+          value={search}
+          onChange={(e) => {
+            const value = e.target.value;
+            setSearch(value);
 
-          {/* Search */}
+            // 👉 if input becomes empty → auto load all users
+            if (value.trim() === "") {
+              fetchUsers();
+            }
+          }}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              searchUsers();
+            }
+          }}
+        />
 
-          <div className="flex gap-2 mb-4">
+          <button
+            onClick={searchUsers}
+            className="bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg"
+          >
+            Search
+          </button>
+        </div>
 
-            <input
-              type="text"
-              placeholder="Search users..."
-              className="border p-2 rounded w-64"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-
-            <button
-              onClick={searchUsers}
-              className="bg-orange-500 text-white px-4 py-2 rounded"
-            >
-              Search
-            </button>
-
+        {/* Error */}
+        {error && (
+          <div className="mb-4 rounded-lg bg-red-100 text-red-700 px-4 py-3">
+            {error}
           </div>
+        )}
 
-
-          {/* Users Table */}
-
-          <table className="w-full bg-white shadow rounded">
-
-            <thead>
-
-              <tr className="border-b">
-
-                <th className="p-3 text-right">ID</th>
-                <th>Name</th>
-                <th>Email</th>
-                <th>Status</th>
-
+        {/* Table */}
+        <div className="bg-white shadow-md rounded-xl overflow-hidden">
+          <table className="w-full">
+            <thead className="bg-orange-100 text-gray-700">
+              <tr>
+                <th className="p-4 text-left">ID</th>
+                <th className="p-4 text-left">Name</th>
+                <th className="p-4 text-left">Email</th>
+                <th className="p-4 text-left">Status</th>
+                <th className="p-4 text-center">Action</th>
               </tr>
-
             </thead>
 
             <tbody>
-
-              {users.map((user) => (
-
-                <tr key={user.user_id} className="border-b">
-
-                  <td className="p-3">{user.user_id}</td>
-                  <td>{user.full_name}</td>
-                  <td>{user.email}</td>
-                  <td>{user.status}</td>
-
-                  <td>
-
-                  <button
-                    onClick={() => toggleStatus(user)}
-                    className={`px-3 py-1 rounded text-white ${
-                      user.status?.toLowerCase() === "active"
-                        ? "bg-red-500"
-                        : "bg-green-500"
-                    }`}
-                  >
-                    {user.status?.toLowerCase() === "active" ? "Deactivate" : "Activate"}
-                  </button>
+              {loading ? (
+                <tr>
+                  <td colSpan="5" className="p-6 text-center text-gray-500">
+                    Loading users...
                   </td>
                 </tr>
-              ))}
+              ) : users.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="p-6 text-center text-gray-500">
+                    No users found.
+                  </td>
+                </tr>
+              ) : (
+                users.map((user) => {
+                  const currentStatus = user.status?.toLowerCase();
+
+                  return (
+                    <tr
+                      key={user.user_id}
+                      className="border-t hover:bg-orange-50 transition"
+                    >
+                      <td className="p-4">{user.user_id}</td>
+                      <td className="p-4">{user.full_name}</td>
+                      <td className="p-4">{user.email}</td>
+                      <td className="p-4">
+                        <span
+                          className={`px-3 py-1 rounded-full text-sm font-medium ${
+                            currentStatus === "active"
+                              ? "bg-green-100 text-green-700"
+                              : "bg-red-100 text-red-700"
+                          }`}
+                        >
+                          {currentStatus === "active" ? "Active" : "Inactive"}
+                        </span>
+                      </td>
+                      <td className="p-4 text-center">
+                        <button
+                          onClick={() => toggleStatus(user)}
+                          disabled={actionLoadingId === user.user_id}
+                          className={`px-4 py-2 rounded-lg text-white font-medium ${
+                            currentStatus === "active"
+                              ? "bg-red-500 hover:bg-red-600"
+                              : "bg-green-500 hover:bg-green-600"
+                          } disabled:opacity-50 disabled:cursor-not-allowed`}
+                        >
+                          {actionLoadingId === user.user_id
+                            ? "Updating..."
+                            : currentStatus === "active"
+                            ? "Deactivate"
+                            : "Activate"}
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
-
-          {showModal && (
-            <div className="fixed inset-0 backdrop-blur-sm flex justify-center items-center z-50">
-              <div className="bg-white p-6 rounded shadow-lg w-96">
-                
-                <h2 className="text-xl font-semibold mb-4">Confirm Delete</h2>
-                <p>Are you sure you want to delete <b>{selectedUser.full_name}</b>?</p>
-
-                <div className="flex justify-end gap-4 mt-6">
-
-                  <button
-                    onClick={() => setShowModal(false)}
-                    className="px-4 py-2 rounded border"
-                  >
-                    Cancel
-                  </button>
-
-                  <button
-                    onClick={async () => {
-                      await axios.delete(
-                        `http://localhost:8000/api/admin/users/${selectedUser.user_id}`
-                      );
-                      fetchUsers();
-                      setShowModal(false);
-                    }}
-                    className="px-4 py-2 rounded bg-red-500 text-white"
-                  >
-                    Delete
-                  </button>
-
-                </div>
-
-              </div>
-            </div>
-          )}
         </div>
       </div>
+    </div>
   );
 }

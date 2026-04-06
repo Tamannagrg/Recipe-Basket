@@ -24,6 +24,10 @@ import Purchases from "./pages/admin/Purchases";
 import Analytics from "./pages/admin/Analytics";
 import Settings from "./pages/admin/Settings";
 
+import AddRecipe from "./pages/admin/AddRecipe";
+import EditRecipe from "./pages/admin/EditRecipe";
+import ViewRecipe from "./pages/admin/ViewRecipe";
+import AddPurchase from "./pages/admin/AddPurchase";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentFailed from "./pages/PaymentFailed";
 
@@ -101,6 +105,11 @@ function App() {
         <Route path="/admin/purchases" element={<Purchases />} />
         <Route path="/admin/analytics" element={<Analytics />} />
         <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
+
+        <Route path="/admin/recipes/add" element={<AddRecipe />} />
+        <Route path="/admin/recipes/edit/:id" element={<EditRecipe />} />
+        <Route path="/admin/recipes/view/:id" element={<ViewRecipe />} />
+        <Route path="/admin/purchases/add" element={<AddPurchase />} />
       </Routes>
       {/* <Footer /> */}
     </>
