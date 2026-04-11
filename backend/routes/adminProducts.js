@@ -32,7 +32,7 @@ router.get("/products", async (req, res) => {
       LEFT JOIN (
         SELECT oi.product_id, SUM(oi.quantity) AS total_ordered
         FROM order_items oi
-        JOIN orders o ON o.order_id = oi.order_item
+        JOIN orders o ON o.order_id = oi.order_id
         WHERE o.order_status IN ('Confirmed', 'Preparing', 'Out for Delivery', 'Delivered')
         GROUP BY oi.product_id
       ) oi ON oi.product_id = p.product_id

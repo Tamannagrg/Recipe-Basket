@@ -18,7 +18,7 @@ export default function Sidebar() {
   ];
 
   return (
-    <div className="w-64 min-h-screen bg-white shadow-md">
+    <div className="fixed left-0 top-0 w-64 h-screen bg-white shadow-md border-r border-slate-200 z-40">
       <div className="p-6">
         <img
           src={logo}

@@ -1,13 +1,28 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
 export default function Orders() {
+  const navigate = useNavigate();
+  const location = useLocation();
+
   const [orders, setOrders] = useState([]);
-  const [expandedOrderId, setExpandedOrderId] = useState(null);
-  const [orderDetails, setOrderDetails] = useState({});
   const [loading, setLoading] = useState(true);
   const [updatingOrderId, setUpdatingOrderId] = useState(null);
+
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [cancelReason, setCancelReason] = useState("");
+
+  const [topTab, setTopTab] = useState(location.state?.topTab || "All Orders");
+  const [searchTerm, setSearchTerm] = useState(location.state?.searchTerm || "");
+  const [paymentFilter, setPaymentFilter] = useState(
+    location.state?.paymentFilter || "All"
+  );
+  const [dateFilter, setDateFilter] = useState(
+    location.state?.dateFilter || "All Time"
+  );
 
   useEffect(() => {
     fetchOrders();
@@ -25,61 +40,55 @@ export default function Orders() {
     }
   };
 
-  const handleViewDetails = async (order_id) => {
-    try {
-      if (expandedOrderId === order_id) {
-        setExpandedOrderId(null);
-        return;
-      }
-
-      if (!orderDetails[order_id]) {
-        const res = await axios.get(
-          `http://localhost:8000/api/admin/orders/${order_id}`
-        );
-
-        setOrderDetails((prev) => ({
-          ...prev,
-          [order_id]: res.data,
-        }));
-      }
-
-      setExpandedOrderId(order_id);
-    } catch (err) {
-      console.error("Error fetching order details:", err);
-      alert("Failed to fetch order details");
+  const getAllowedNextStatuses = (order) => {
+    if (order.payment_status === "Refunded") {
+      return [];
     }
+
+    const flow = {
+      Placed: ["Confirmed", "Cancelled"],
+      Confirmed: ["Preparing", "Cancelled"],
+      Preparing: ["Out for Delivery", "Cancelled"],
+      "Out for Delivery": ["Delivered"],
+      Delivered: [],
+      Cancelled: [],
+    };
+
+    return flow[order.order_status] || [];
   };
 
-  const handleOrderStatusChange = async (order_id, newStatus) => {
-    try {
-      setUpdatingOrderId(order_id);
+  const handleOrderStatusChange = async (order, newStatus) => {
+    if (newStatus === order.order_status) return;
 
-      await axios.put(
-        `http://localhost:8000/api/admin/orders/${order_id}/status`,
+    if (newStatus === "Cancelled") {
+      setSelectedOrder(order);
+      setCancelReason("");
+      setCancelModalOpen(true);
+      return;
+    }
+
+    try {
+      setUpdatingOrderId(order.order_id);
+
+      const res = await axios.put(
+        `http://localhost:8000/api/admin/orders/${order.order_id}/status`,
         {
           order_status: newStatus,
         }
       );
 
+      const updatedOrder = res.data.order;
+
       setOrders((prev) =>
-        prev.map((order) =>
-          order.order_id === order_id
-            ? { ...order, order_status: newStatus }
-            : order
+        prev.map((item) =>
+          item.order_id === order.order_id ? { ...item, ...updatedOrder } : item
         )
       );
 
-      if (orderDetails[order_id]) {
-        setOrderDetails((prev) => ({
-          ...prev,
-          [order_id]: {
-            ...prev[order_id],
-            order: {
-              ...prev[order_id].order,
-              order_status: newStatus,
-            },
-          },
-        }));
+      if (newStatus === "Delivered" && order.payment_method === "COD") {
+        alert(
+          "Order delivered successfully. Payment status has been updated to Paid for COD."
+        );
       }
     } catch (err) {
       console.error("Error updating order status:", err);
@@ -89,284 +98,504 @@ export default function Orders() {
     }
   };
 
-  const handlePaymentStatusChange = async (order_id, newStatus) => {
-    try {
-      setUpdatingOrderId(order_id);
+  const handleConfirmCancel = async () => {
+    if (!selectedOrder) return;
 
-      await axios.put(
-        `http://localhost:8000/api/admin/orders/${order_id}/payment-status`,
+    if (!cancelReason.trim()) {
+      alert("Please enter a cancellation reason");
+      return;
+    }
+
+    try {
+      setUpdatingOrderId(selectedOrder.order_id);
+
+      const res = await axios.put(
+        `http://localhost:8000/api/admin/orders/${selectedOrder.order_id}/status`,
         {
-          payment_status: newStatus,
+          order_status: "Cancelled",
+          cancel_reason: cancelReason.trim(),
         }
       );
 
+      const updatedOrder = res.data.order;
+
       setOrders((prev) =>
-        prev.map((order) =>
-          order.order_id === order_id
-            ? { ...order, payment_status: newStatus }
-            : order
+        prev.map((item) =>
+          item.order_id === selectedOrder.order_id
+            ? { ...item, ...updatedOrder }
+            : item
         )
       );
 
-      if (orderDetails[order_id]) {
-        setOrderDetails((prev) => ({
-          ...prev,
-          [order_id]: {
-            ...prev[order_id],
-            order: {
-              ...prev[order_id].order,
-              payment_status: newStatus,
-            },
-          },
-        }));
+      setCancelModalOpen(false);
+      setSelectedOrder(null);
+      setCancelReason("");
+
+      if (updatedOrder.payment_status === "Refunded") {
+        alert("Order cancelled and payment status updated to Refunded.");
+      } else {
+        alert("Order cancelled successfully.");
       }
     } catch (err) {
-      console.error("Error updating payment status:", err);
-      alert(err.response?.data?.error || "Failed to update payment status");
+      console.error("Error cancelling order:", err);
+      alert(err.response?.data?.error || "Failed to cancel order");
     } finally {
       setUpdatingOrderId(null);
     }
+  };
+
+  const handleCloseCancelModal = () => {
+    if (updatingOrderId) return;
+    setCancelModalOpen(false);
+    setSelectedOrder(null);
+    setCancelReason("");
   };
 
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleString();
   };
 
+  const formatOrderNumber = (orderId) => {
+    return `ORD-${orderId.toString().padStart(5, "0")}`;
+  };
+
+  const getStatusBadge = (status) => {
+    const styles = {
+      Placed: "bg-slate-100 text-slate-700 border-slate-200",
+      Confirmed: "bg-blue-50 text-blue-700 border-blue-200",
+      Preparing: "bg-amber-50 text-amber-700 border-amber-200",
+      "Out for Delivery": "bg-violet-50 text-violet-700 border-violet-200",
+      Delivered: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      Cancelled: "bg-red-50 text-red-700 border-red-200",
+      Pending: "bg-yellow-50 text-yellow-700 border-yellow-200",
+      Paid: "bg-emerald-50 text-emerald-700 border-emerald-200",
+      Refunded: "bg-rose-50 text-rose-700 border-rose-200",
+    };
+
+    return styles[status] || "bg-gray-50 text-gray-700 border-gray-200";
+  };
+
+  const isToday = (dateString) => {
+    const orderDate = new Date(dateString);
+    const today = new Date();
+
+    return (
+      orderDate.getDate() === today.getDate() &&
+      orderDate.getMonth() === today.getMonth() &&
+      orderDate.getFullYear() === today.getFullYear()
+    );
+  };
+
+  const isThisWeek = (dateString) => {
+    const orderDate = new Date(dateString);
+    const today = new Date();
+
+    const startOfWeek = new Date(today);
+    const day = today.getDay();
+    startOfWeek.setDate(today.getDate() - day);
+    startOfWeek.setHours(0, 0, 0, 0);
+
+    const endOfWeek = new Date(startOfWeek);
+    endOfWeek.setDate(startOfWeek.getDate() + 7);
+
+    return orderDate >= startOfWeek && orderDate < endOfWeek;
+  };
+
+  const isThisMonth = (dateString) => {
+    const orderDate = new Date(dateString);
+    const today = new Date();
+
+    return (
+      orderDate.getMonth() === today.getMonth() &&
+      orderDate.getFullYear() === today.getFullYear()
+    );
+  };
+
+  const matchesTopTab = (order) => {
+    switch (topTab) {
+      case "All Orders":
+        return true;
+      case "New Orders":
+        return ["Placed", "Confirmed"].includes(order.order_status);
+      case "Completed Orders":
+        return order.order_status === "Delivered";
+      case "Cancelled Orders":
+        return order.order_status === "Cancelled";
+      case "Pending Orders":
+        return ["Preparing", "Out for Delivery"].includes(order.order_status);
+      default:
+        return true;
+    }
+  };
+
+  const matchesPaymentFilter = (order) => {
+    if (paymentFilter === "All") return true;
+    return order.payment_status === paymentFilter;
+  };
+
+  const matchesDateFilter = (order) => {
+    switch (dateFilter) {
+      case "All Time":
+        return true;
+      case "Today":
+        return isToday(order.created_at);
+      case "This Week":
+        return isThisWeek(order.created_at);
+      case "This Month":
+        return isThisMonth(order.created_at);
+      default:
+        return true;
+    }
+  };
+
+  const matchesSearch = (order) => {
+    if (!searchTerm.trim()) return true;
+
+    const term = searchTerm.toLowerCase().trim();
+    const orderNumber = formatOrderNumber(order.order_id).toLowerCase();
+    const customerName = (order.customer_name || "").toLowerCase();
+    const receiverName = (order.full_name || "").toLowerCase();
+    const email = (order.email || "").toLowerCase();
+
+    return (
+      orderNumber.includes(term) ||
+      customerName.includes(term) ||
+      receiverName.includes(term) ||
+      email.includes(term)
+    );
+  };
+
+  const filteredOrders = orders.filter(
+    (order) =>
+      matchesTopTab(order) &&
+      matchesSearch(order) &&
+      matchesPaymentFilter(order) &&
+      matchesDateFilter(order)
+  );
+
+  const handleResetFilters = () => {
+    setTopTab("All Orders");
+    setSearchTerm("");
+    setPaymentFilter("All");
+    setDateFilter("All Time");
+  };
+
+  const tabCounts = {
+    "All Orders": orders.length,
+    "New Orders": orders.filter((o) =>
+      ["Placed", "Confirmed"].includes(o.order_status)
+    ).length,
+    "Completed Orders": orders.filter(
+      (o) => o.order_status === "Delivered"
+    ).length,
+    "Cancelled Orders": orders.filter(
+      (o) => o.order_status === "Cancelled"
+    ).length,
+    "Pending Orders": orders.filter((o) =>
+      ["Preparing", "Out for Delivery"].includes(o.order_status)
+    ).length,
+  };
+
+  const handleViewDetails = (order_id) => {
+    navigate(`/admin/orders/${order_id}`, {
+      state: {
+        topTab,
+        searchTerm,
+        paymentFilter,
+        dateFilter,
+      },
+    });
+  };
+
   return (
-    <div className="flex min-h-screen bg-gray-100">
+    <div className="min-h-screen">
       <Sidebar />
 
-      <div className="flex-1 p-8 overflow-y-auto">
-        <h1 className="text-2xl font-bold mb-6">Orders</h1>
+      <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold text-slate-900">Orders</h1>
+        </div>
+
+        {/* Top Tabs */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 mb-6 overflow-x-auto">
+          <div className="flex min-w-max">
+            {[
+              "All Orders",
+              "New Orders",
+              "Completed Orders",
+              "Cancelled Orders",
+              "Pending Orders",
+            ].map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setTopTab(tab)}
+                className={`relative px-6 py-4 text-sm font-medium whitespace-nowrap transition ${
+                  topTab === tab
+                    ? "text-blue-600"
+                    : "text-slate-500 hover:text-slate-700"
+                }`}
+              >
+                {tab} ({tabCounts[tab]})
+                {topTab === tab && (
+                  <span className="absolute left-0 bottom-0 h-[3px] w-full bg-blue-600 rounded-full" />
+                )}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Filters */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-lg font-semibold text-slate-900">Filters</h2>
+            <button
+              onClick={handleResetFilters}
+              className="px-4 py-2 rounded-lg border border-slate-300 text-slate-700 hover:bg-slate-50 text-sm font-medium"
+            >
+              Reset Filters
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Search
+              </label>
+              <input
+                type="text"
+                placeholder="Order no., customer, email"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Payment Filter
+              </label>
+              <select
+                value={paymentFilter}
+                onChange={(e) => setPaymentFilter(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-orange-500 bg-white"
+              >
+                <option value="All">All</option>
+                <option value="Pending">Pending</option>
+                <option value="Paid">Paid</option>
+                <option value="Refunded">Refunded</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Date Filter
+              </label>
+              <select
+                value={dateFilter}
+                onChange={(e) => setDateFilter(e.target.value)}
+                className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-orange-500 bg-white"
+              >
+                <option value="All Time">All Time</option>
+                <option value="Today">Today</option>
+                <option value="This Week">This Week</option>
+                <option value="This Month">This Month</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="mt-4 text-sm text-slate-500">
+            Showing{" "}
+            <span className="font-semibold text-slate-700">
+              {filteredOrders.length}
+            </span>{" "}
+            of{" "}
+            <span className="font-semibold text-slate-700">{orders.length}</span>{" "}
+            orders
+          </div>
+        </div>
 
         {loading ? (
-          <div className="bg-white rounded-xl shadow p-6 text-gray-500">
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-slate-500">
             Loading orders...
           </div>
-        ) : orders.length === 0 ? (
-          <div className="bg-white rounded-xl shadow p-6 text-gray-500">
-            No orders found.
+        ) : filteredOrders.length === 0 ? (
+          <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-8 text-slate-500">
+            No orders found for the selected filters.
           </div>
         ) : (
           <div className="space-y-5">
-            {orders.map((order) => {
-              const isExpanded = expandedOrderId === order.order_id;
-              const details = orderDetails[order.order_id];
+            {filteredOrders.map((order) => {
+              const allowedStatuses = getAllowedNextStatuses(order);
 
               return (
                 <div
                   key={order.order_id}
-                  className="bg-white rounded-2xl shadow border border-gray-100 overflow-hidden"
+                  className="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden"
                 >
-                  {/* Top Summary */}
                   <div className="p-6">
-                    <div className="grid grid-cols-1 md:grid-cols-5 gap-4 mb-5">
-                      <div>
-                        <p className="text-sm text-gray-500">Order Number</p>
-                        <p className="font-semibold">#{`ORD-${order.order_id.toString().padStart(5, "0")}`}</p>
+                    <div className="flex flex-col xl:flex-row xl:items-start xl:justify-between gap-5">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-5 gap-4 flex-1">
+                        <div>
+                          <p className="text-sm text-slate-500">Order Number</p>
+                          <p className="font-semibold text-slate-900 mt-1">
+                            #{formatOrderNumber(order.order_id)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-sm text-slate-500">Customer</p>
+                          <p className="font-medium text-slate-900 mt-1">
+                            {order.customer_name}
+                          </p>
+                          <p className="text-xs text-slate-500 mt-1">
+                            {order.email}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-sm text-slate-500">Placed Date</p>
+                          <p className="font-medium text-slate-900 mt-1">
+                            {formatDate(order.created_at)}
+                          </p>
+                        </div>
+
+                        <div>
+                          <p className="text-sm text-slate-500">Total Amount</p>
+                          <p className="font-semibold text-slate-900 mt-1">
+                            Rs. {Number(order.total_amount).toFixed(2)}
+                          </p>
+                        </div>
+
+                        <div className="space-y-2">
+                          <div>
+                            <p className="text-sm text-slate-500 mb-1">
+                              Order Status
+                            </p>
+                            <span
+                              className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getStatusBadge(
+                                order.order_status
+                              )}`}
+                            >
+                              {order.order_status}
+                            </span>
+                          </div>
+
+                          <div>
+                            <p className="text-sm text-slate-500 mb-1">
+                              Payment Status
+                            </p>
+                            <span
+                              className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${getStatusBadge(
+                                order.payment_status
+                              )}`}
+                            >
+                              {order.payment_status}
+                            </span>
+                          </div>
+                        </div>
                       </div>
 
-                      <div>
-                        <p className="text-sm text-gray-500">Customer</p>
-                        <p className="font-medium">{order.customer_name}</p>
-                      </div>
-
-                      <div>
-                        <p className="text-sm text-gray-500">Placed Date</p>
-                        <p className="font-medium">{formatDate(order.created_at)}</p>
-                      </div>
-
-                      <div>
-                        <p className="text-sm text-gray-500">Total Amount</p>
-                        <p className="font-medium">
-                          Rs. {Number(order.total_amount).toFixed(2)}
-                        </p>
-                      </div>
-
-                      <div>
-                        <p className="text-sm text-gray-500">Order Status</p>
-                        <p className="font-medium">{order.order_status}</p>
-                      </div>
-                    </div>
-
-                    <div className="flex flex-wrap gap-3 items-center">
-                      <button
-                        onClick={() => handleViewDetails(order.order_id)}
-                        className="px-4 py-2 rounded-xl border border-gray-300 hover:bg-gray-50 text-sm font-medium"
-                      >
-                        {isExpanded ? "Hide Details" : "View Details"}
-                      </button>
-
-                      <div className="flex items-center gap-2">
-                        <label className="text-sm text-gray-600">
-                          Order Status:
-                        </label>
-                        <select
-                          value={order.order_status}
-                          onChange={(e) =>
-                            handleOrderStatusChange(order.order_id, e.target.value)
-                          }
-                          disabled={updatingOrderId === order.order_id}
-                          className="border rounded-lg px-3 py-2 text-sm"
+                      <div className="flex flex-col sm:flex-row xl:flex-col gap-3 xl:min-w-[240px]">
+                        <button
+                          onClick={() => handleViewDetails(order.order_id)}
+                          className="px-4 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-sm font-medium text-slate-700"
                         >
-                          <option value="Confirmed">Confirmed</option>
-                          <option value="Preparing">Preparing</option>
-                          <option value="Out for Delivery">Out for Delivery</option>
-                          <option value="Delivered">Delivered</option>
-                          <option value="Cancelled">Cancelled</option>
-                        </select>
-                      </div>
+                          View Details
+                        </button>
 
-                      <div className="flex items-center gap-2">
-                        <label className="text-sm text-gray-600">
-                          Payment Status:
-                        </label>
-                        <select
-                          value={order.payment_status}
-                          onChange={(e) =>
-                            handlePaymentStatusChange(order.order_id, e.target.value)
-                          }
-                          disabled={updatingOrderId === order.order_id}
-                          className="border rounded-lg px-3 py-2 text-sm"
-                        >
-                          <option value="Pending">Pending</option>
-                          <option value="Paid">Paid</option>
-                          <option value="Failed">Failed</option>
-                          <option value="Refunded">Refunded</option>
-                        </select>
+                        <div>
+                          <label className="block text-xs font-medium text-slate-500 mb-2">
+                            Update Order Status
+                          </label>
+                          <select
+                            value={order.order_status}
+                            onChange={(e) =>
+                              handleOrderStatusChange(order, e.target.value)
+                            }
+                            disabled={
+                              updatingOrderId === order.order_id ||
+                              allowedStatuses.length === 0
+                            }
+                            className="w-full border border-slate-300 rounded-xl px-4 py-3 text-sm outline-none focus:ring-2 focus:ring-orange-500 bg-white disabled:bg-slate-100"
+                          >
+                            <option value={order.order_status}>
+                              {order.order_status}
+                            </option>
+                            {allowedStatuses.map((status) => (
+                              <option key={status} value={status}>
+                                {status}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                     </div>
                   </div>
-
-                  {/* Expanded Details */}
-                  {isExpanded && details && (
-                    <div className="border-t bg-gray-50 p-6">
-                      <h2 className="text-lg font-semibold mb-4">Order Details</h2>
-
-                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                        <div>
-                          <p className="text-sm text-gray-500">Order Number</p>
-                          <p className="font-medium">#{details.order.order_id}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Order Date & Time</p>
-                          <p className="font-medium">
-                            {formatDate(details.order.created_at)}
-                          </p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Customer Name</p>
-                          <p className="font-medium">{details.order.customer_name}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Customer Email</p>
-                          <p className="font-medium">{details.order.email}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Receiver Name</p>
-                          <p className="font-medium">{details.order.full_name}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Phone Number</p>
-                          <p className="font-medium">{details.order.phone}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Delivery Address</p>
-                          <p className="font-medium">
-                            {details.order.address}, {details.order.city}
-                            {details.order.landmark
-                              ? `, ${details.order.landmark}`
-                              : ""}
-                          </p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Payment Method</p>
-                          <p className="font-medium">{details.order.payment_method}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Payment Status</p>
-                          <p className="font-medium">{details.order.payment_status}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Order Status</p>
-                          <p className="font-medium">{details.order.order_status}</p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Subtotal</p>
-                          <p className="font-medium">
-                            Rs. {Number(details.order.subtotal).toFixed(2)}
-                          </p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Delivery Charge</p>
-                          <p className="font-medium">
-                            Rs. {Number(details.order.delivery_charge).toFixed(2)}
-                          </p>
-                        </div>
-
-                        <div>
-                          <p className="text-sm text-gray-500">Total Amount</p>
-                          <p className="font-semibold text-orange-600">
-                            Rs. {Number(details.order.total_amount).toFixed(2)}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div>
-                        <h3 className="font-semibold mb-3">Order Items</h3>
-
-                        <div className="space-y-3">
-                          {details.items.map((item) => (
-                            <div
-                              key={item.order_item_id}
-                              className="bg-white border rounded-xl p-4 flex justify-between items-start"
-                            >
-                              <div>
-                                <p className="font-medium">{item.ingredient_name}</p>
-                                <p className="text-sm text-gray-500">
-                                  {item.brand_name} {item.weight ? `• ${item.weight}` : ""}
-                                </p>
-                                <p className="text-sm text-gray-500">
-                                  Quantity: {item.quantity}
-                                </p>
-                                <p className="text-sm text-gray-500">
-                                  Price each: Rs. {Number(item.price).toFixed(2)}
-                                </p>
-                              </div>
-
-                              <p className="font-semibold">
-                                Rs. {(Number(item.price) * Number(item.quantity)).toFixed(2)}
-                              </p>
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-
-                      {details.order.delivery_note && (
-                        <div className="mt-5">
-                          <p className="text-sm text-gray-500">Delivery Note</p>
-                          <p className="font-medium">{details.order.delivery_note}</p>
-                        </div>
-                      )}
-                    </div>
-                  )}
                 </div>
               );
             })}
           </div>
         )}
       </div>
+
+      {cancelModalOpen && selectedOrder && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl p-6">
+            <h2 className="text-xl font-bold text-slate-900 mb-3">
+              Cancel Order
+            </h2>
+
+            <p className="text-slate-600 mb-4">
+              Are you sure you want to cancel order{" "}
+              <span className="font-semibold">
+                #{formatOrderNumber(selectedOrder.order_id)}
+              </span>
+              ?
+            </p>
+
+            {selectedOrder.payment_status === "Paid" && (
+              <div className="mb-4 bg-yellow-50 border border-yellow-200 rounded-xl p-3 text-sm text-yellow-800">
+                This order has already been paid. If you cancel it, the payment
+                status will automatically become{" "}
+                <span className="font-semibold">Refunded</span>.
+              </div>
+            )}
+
+            <div className="mb-5">
+              <label className="block text-sm font-medium text-slate-700 mb-2">
+                Cancellation Reason
+              </label>
+              <textarea
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                rows="4"
+                placeholder="Enter the reason for cancelling this order"
+                className="w-full border border-slate-300 rounded-xl p-3 outline-none focus:ring-2 focus:ring-orange-500"
+              />
+            </div>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={handleCloseCancelModal}
+                disabled={updatingOrderId === selectedOrder.order_id}
+                className="px-4 py-2 rounded-xl border border-slate-300 text-slate-700 hover:bg-slate-50"
+              >
+                Close
+              </button>
+
+              <button
+                onClick={handleConfirmCancel}
+                disabled={updatingOrderId === selectedOrder.order_id}
+                className="px-4 py-2 rounded-xl bg-red-500 text-white hover:bg-red-600 disabled:opacity-60"
+              >
+                {updatingOrderId === selectedOrder.order_id
+                  ? "Cancelling..."
+                  : "Confirm Cancellation"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

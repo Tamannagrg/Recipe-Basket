@@ -41,7 +41,7 @@ router.get("/purchase-form-data", async (req, res) => {
   try {
     const [ingredients, brands, suppliers, products] = await Promise.all([
       pool.query(`
-        SELECT ingredient_id, ingredient_name, unit
+        SELECT ingredient_id, ingredient_name, default_unit
         FROM ingredients
         ORDER BY ingredient_name
       `),
@@ -121,7 +121,7 @@ router.post("/purchases", async (req, res) => {
     } else {
       const insertedIngredient = await client.query(
         `
-        INSERT INTO ingredients (ingredient_name, unit)
+        INSERT INTO ingredients (ingredient_name, default_unit)
         VALUES ($1, $2)
         RETURNING ingredient_id
         `,

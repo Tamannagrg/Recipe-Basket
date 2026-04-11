@@ -3,6 +3,19 @@ import pool from "../config/db.js";
 
 const router = express.Router();
 
+function getAllowedNextStatuses(currentStatus) {
+  const flow = {
+    Placed: ["Confirmed", "Cancelled"],
+    Confirmed: ["Preparing", "Cancelled"],
+    Preparing: ["Out for Delivery", "Cancelled"],
+    "Out for Delivery": ["Delivered"],
+    Delivered: [],
+    Cancelled: [],
+  };
+
+  return flow[currentStatus] || [];
+}
+
 // Get all orders
 router.get("/orders", async (req, res) => {
   try {
@@ -24,6 +37,9 @@ router.get("/orders", async (req, res) => {
           o.subtotal,
           o.delivery_charge,
           o.total_amount,
+          o.cancel_reason,
+          o.cancelled_by,
+          o.cancelled_at,
           o.created_at
        FROM orders o
        JOIN users u ON o.user_id = u.user_id
@@ -60,6 +76,9 @@ router.get("/orders/:order_id", async (req, res) => {
           o.subtotal,
           o.delivery_charge,
           o.total_amount,
+          o.cancel_reason,
+          o.cancelled_by,
+          o.cancelled_at,
           o.created_at
        FROM orders o
        JOIN users u ON o.user_id = u.user_id
@@ -74,14 +93,14 @@ router.get("/orders/:order_id", async (req, res) => {
     const itemsResult = await pool.query(
       `SELECT *
        FROM order_items
-       WHERE order_item = $1
+       WHERE order_id = $1
        ORDER BY order_item_id ASC`,
       [order_id]
     );
 
     res.json({
       order: orderResult.rows[0],
-      items: itemsResult.rows
+      items: itemsResult.rows,
     });
   } catch (err) {
     console.error("Error fetching admin order details:", err);
@@ -91,90 +110,112 @@ router.get("/orders/:order_id", async (req, res) => {
 
 // Update order status
 router.put("/orders/:order_id/status", async (req, res) => {
-  const order_id = parseInt(req.params.order_id, 10);
-  const { order_status } = req.body;
-
-  const allowedStatuses = [
-    "Confirmed",
-    "Preparing",
-    "Out for Delivery",
-    "Delivered",
-    "Cancelled"
-  ];
-
-  if (!order_status) {
-    return res.status(400).json({ error: "order_status is required" });
-  }
-
-  if (!allowedStatuses.includes(order_status)) {
-    return res.status(400).json({ error: "Invalid order status" });
-  }
+  const client = await pool.connect();
 
   try {
-    const result = await pool.query(
-      `UPDATE orders
-       SET order_status = $1
-       WHERE order_id = $2
-       RETURNING *`,
-      [order_status, order_id]
+    const order_id = parseInt(req.params.order_id, 10);
+    const { order_status, cancel_reason } = req.body;
+
+    if (!order_status) {
+      return res.status(400).json({ error: "order_status is required" });
+    }
+
+    await client.query("BEGIN");
+
+    const currentOrderResult = await client.query(
+      `SELECT *
+       FROM orders
+       WHERE order_id = $1
+       FOR UPDATE`,
+      [order_id]
     );
 
-    if (result.rows.length === 0) {
+    if (currentOrderResult.rows.length === 0) {
+      await client.query("ROLLBACK");
       return res.status(404).json({ error: "Order not found" });
     }
+
+    const currentOrder = currentOrderResult.rows[0];
+    const currentStatus = currentOrder.order_status;
+    const allowedNextStatuses = getAllowedNextStatuses(currentStatus);
+
+    if (!allowedNextStatuses.includes(order_status)) {
+      await client.query("ROLLBACK");
+      return res.status(400).json({
+        error: `Invalid status transition from ${currentStatus} to ${order_status}`,
+      });
+    }
+
+    let newPaymentStatus = currentOrder.payment_status;
+    let newCancelReason = currentOrder.cancel_reason;
+    let newCancelledBy = currentOrder.cancelled_by;
+    let newCancelledAt = currentOrder.cancelled_at;
+
+    // If admin cancels the order
+    if (order_status === "Cancelled") {
+      if (!cancel_reason || !cancel_reason.trim()) {
+        await client.query("ROLLBACK");
+        return res.status(400).json({
+          error: "Cancellation reason is required",
+        });
+      }
+
+      newCancelReason = cancel_reason.trim();
+      newCancelledBy = "admin";
+      newCancelledAt = new Date();
+
+      if (currentOrder.payment_status === "Paid") {
+        newPaymentStatus = "Refunded";
+      }
+    }
+
+    // If COD order is delivered, mark payment as paid
+    if (
+      order_status === "Delivered" &&
+      currentOrder.payment_method === "COD"
+    ) {
+      newPaymentStatus = "Paid";
+    }
+
+    const shouldResetCancelSeen =
+      order_status === "Cancelled" && newCancelledBy === "admin";
+
+    const result = await client.query(
+      `UPDATE orders
+       SET order_status = $1,
+           payment_status = $2,
+           cancel_reason = $3,
+           cancelled_by = $4,
+           cancelled_at = $5,
+           cancel_seen_by_customer = $6
+       WHERE order_id = $7
+       RETURNING *`,
+      [
+        order_status,
+        newPaymentStatus,
+        newCancelReason,
+        newCancelledBy,
+        newCancelledAt,
+        shouldResetCancelSeen ? false : currentOrder.cancel_seen_by_customer,
+        order_id,
+      ]
+    );
+
+    await client.query("COMMIT");
 
     res.json({
       message: "Order status updated successfully",
-      order: result.rows[0]
+      order: result.rows[0],
     });
   } catch (err) {
+    await client.query("ROLLBACK");
     console.error("Error updating order status:", err);
     res.status(500).json({ error: "Failed to update order status" });
+  } finally {
+    client.release();
   }
 });
 
-// Update payment status
-router.put("/orders/:order_id/payment-status", async (req, res) => {
-  const order_id = parseInt(req.params.order_id, 10);
-  const { payment_status } = req.body;
-
-  const allowedPaymentStatuses = [
-    "Pending",
-    "Paid",
-    "Failed",
-    "Refunded"
-  ];
-
-  if (!payment_status) {
-    return res.status(400).json({ error: "payment_status is required" });
-  }
-
-  if (!allowedPaymentStatuses.includes(payment_status)) {
-    return res.status(400).json({ error: "Invalid payment status" });
-  }
-
-  try {
-    const result = await pool.query(
-      `UPDATE orders
-       SET payment_status = $1
-       WHERE order_id = $2
-       RETURNING *`,
-      [payment_status, order_id]
-    );
-
-    if (result.rows.length === 0) {
-      return res.status(404).json({ error: "Order not found" });
-    }
-
-    res.json({
-      message: "Payment status updated successfully",
-      order: result.rows[0]
-    });
-  } catch (err) {
-    console.error("Error updating payment status:", err);
-    res.status(500).json({ error: "Failed to update payment status" });
-  }
-});
 
 // Low stock alerts
 router.get("/low-stock-alerts", async (req, res) => {
@@ -205,8 +246,8 @@ router.get("/low-stock-alerts", async (req, res) => {
       LEFT JOIN (
         SELECT oi.product_id, SUM(oi.quantity) AS total_ordered
         FROM order_items oi
-        JOIN orders o ON o.order_id = oi.order_item
-        WHERE o.order_status IN ('Confirmed', 'Preparing', 'Out for Delivery', 'Delivered')
+        JOIN orders o ON o.order_id = oi.order_id
+        WHERE o.order_status IN ('Placed', 'Confirmed', 'Preparing', 'Out for Delivery', 'Delivered')
         GROUP BY oi.product_id
       ) oi ON oi.product_id = p.product_id
       WHERE GREATEST(COALESCE(pu.total_purchased, 0) - COALESCE(oi.total_ordered, 0), 0) <= 5

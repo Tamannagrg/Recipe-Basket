@@ -2,16 +2,26 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation} from "react-router-dom";
 
 export default function MyOrders({ user, setUser }) {
   const navigate = useNavigate();
+  const location = useLocation();
+
+  const priorityCancelledOrderIds =
+  location.state?.priorityCancelledOrderIds || [];
+
+  const autoExpandOrderId = location.state?.autoExpandOrderId || null;
 
   const [orders, setOrders] = useState([]);
   const [expandedOrderId, setExpandedOrderId] = useState(null);
   const [orderDetails, setOrderDetails] = useState({});
   const [loading, setLoading] = useState(true);
   const [reorderingId, setReorderingId] = useState(null);
+
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
+  const [selectedOrder, setSelectedOrder] = useState(null);
+  const [cancelLoading, setCancelLoading] = useState(false);
 
   useEffect(() => {
     if (!user) {
@@ -28,13 +38,48 @@ export default function MyOrders({ user, setUser }) {
       const res = await axios.get(
         `http://localhost:8000/api/orders/user/${user.user_id}`
       );
-      setOrders(res.data || []);
+  
+      const fetchedOrders = res.data || [];
+  
+      const sortedOrders = [...fetchedOrders].sort((a, b) => {
+        const aPriority = priorityCancelledOrderIds.includes(a.order_id) ? 1 : 0;
+        const bPriority = priorityCancelledOrderIds.includes(b.order_id) ? 1 : 0;
+  
+        if (aPriority !== bPriority) {
+          return bPriority - aPriority;
+        }
+  
+        return new Date(b.created_at) - new Date(a.created_at);
+      });
+  
+      setOrders(sortedOrders);
     } catch (err) {
       console.error("Error fetching orders:", err);
     } finally {
       setLoading(false);
     }
   };
+
+  const fetchOrderDetailsAndExpand = async (order_id) => {
+    try {
+      const res = await axios.get(`http://localhost:8000/api/orders/${order_id}`);
+  
+      setOrderDetails((prev) => ({
+        ...prev,
+        [order_id]: res.data,
+      }));
+  
+      setExpandedOrderId(order_id);
+    } catch (err) {
+      console.error("Error fetching priority order details:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (!loading && autoExpandOrderId && orders.length > 0 && !orderDetails[autoExpandOrderId]) {
+      fetchOrderDetailsAndExpand(autoExpandOrderId);
+    }
+  }, [loading, autoExpandOrderId, orders]);
 
   const handleViewDetails = async (order_id) => {
     try {
@@ -43,13 +88,12 @@ export default function MyOrders({ user, setUser }) {
         return;
       }
 
-      if (!orderDetails[order_id]) {
-        const res = await axios.get(`http://localhost:8000/api/orders/${order_id}`);
-        setOrderDetails((prev) => ({
-          ...prev,
-          [order_id]: res.data,
-        }));
-      }
+      const res = await axios.get(`http://localhost:8000/api/orders/${order_id}`);
+
+      setOrderDetails((prev) => ({
+        ...prev,
+        [order_id]: res.data,
+      }));
 
       setExpandedOrderId(order_id);
     } catch (err) {
@@ -78,6 +122,84 @@ export default function MyOrders({ user, setUser }) {
     } finally {
       setReorderingId(null);
     }
+  };
+
+  const canCustomerCancel = (order_status) => {
+    return ["Placed", "Confirmed"].includes(order_status);
+  };
+
+  const getCannotCancelMessage = (order_status) => {
+    switch (order_status) {
+      case "Preparing":
+        return "Your order is already being prepared, so it cannot be cancelled now.";
+      case "Out for Delivery":
+        return "Your order is already out for delivery, so it cannot be cancelled now.";
+      case "Delivered":
+        return "Your order has already been delivered, so it cannot be cancelled now.";
+      case "Cancelled":
+        return "This order has already been cancelled.";
+      default:
+        return "This order cannot be cancelled now.";
+    }
+  };
+
+  const handleCancelClick = (order) => {
+    if (!canCustomerCancel(order.order_status)) {
+      alert(getCannotCancelMessage(order.order_status));
+      return;
+    }
+
+    setSelectedOrder(order);
+    setCancelModalOpen(true);
+  };
+
+  const handleConfirmCancel = async () => {
+    if (!selectedOrder) return;
+
+    try {
+      setCancelLoading(true);
+
+      const res = await axios.put(
+        `http://localhost:8000/api/orders/${selectedOrder.order_id}/cancel`,
+        {
+          user_id: user.user_id,
+        }
+      );
+
+      const updatedOrder = res.data.order;
+
+      setOrders((prev) =>
+        prev.map((order) =>
+          order.order_id === selectedOrder.order_id ? updatedOrder : order
+        )
+      );
+
+      if (orderDetails[selectedOrder.order_id]) {
+        setOrderDetails((prev) => ({
+          ...prev,
+          [selectedOrder.order_id]: {
+            ...prev[selectedOrder.order_id],
+            order: updatedOrder,
+          },
+        }));
+      }
+
+      setCancelModalOpen(false);
+      setSelectedOrder(null);
+
+      alert("Order cancelled successfully");
+    } catch (err) {
+      console.error("Error cancelling order:", err);
+      alert(err.response?.data?.error || "Failed to cancel order");
+    } finally {
+      setCancelLoading(false);
+    }
+  };
+
+  const handleCloseModal = () => {
+    if (cancelLoading) return;
+    setCancelModalOpen(false);
+    setSelectedOrder(null);
   };
 
   const formatDate = (dateString) => {
@@ -122,12 +244,13 @@ export default function MyOrders({ user, setUser }) {
                     key={order.order_id}
                     className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
                   >
-                    {/* Order Summary */}
                     <div className="p-6">
                       <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-5">
                         <div>
                           <p className="text-sm text-gray-500">Order Number</p>
-                          <p className="font-semibold">#{`ORD-${order.order_id.toString().padStart(5, "0")}`}</p>
+                          <p className="font-semibold">
+                            #{`ORD-${order.order_id.toString().padStart(5, "0")}`}
+                          </p>
                         </div>
 
                         <div>
@@ -137,12 +260,18 @@ export default function MyOrders({ user, setUser }) {
 
                         <div>
                           <p className="text-sm text-gray-500">Amount Paid</p>
-                          <p className="font-medium">Rs. {Number(order.total_amount).toFixed(2)}</p>
+                          <p className="font-medium">
+                            Rs. {Number(order.total_amount).toFixed(2)}
+                          </p>
                         </div>
 
                         <div>
                           <p className="text-sm text-gray-500">Order Status</p>
-                          <p className="font-medium">{order.order_status}</p>
+                          <p className={`font-medium ${
+                            order.order_status === "Cancelled" ? "text-red-600" : ""
+                          }`}>
+                            {order.order_status}
+                          </p>
                         </div>
                       </div>
 
@@ -168,10 +297,18 @@ export default function MyOrders({ user, setUser }) {
                         >
                           {reorderingId === order.order_id ? "Reordering..." : "Reorder"}
                         </button>
+
+                        {canCustomerCancel(order.order_status) && (
+                          <button
+                            onClick={() => handleCancelClick(order)}
+                            className="px-4 py-2 rounded-xl border border-red-300 text-red-600 hover:bg-red-50 text-sm font-medium"
+                          >
+                            Cancel Order
+                          </button>
+                        )}
                       </div>
                     </div>
 
-                    {/* Expandable Details */}
                     {isExpanded && details && (
                       <div className="border-t bg-gray-50 p-6">
                         <h3 className="text-lg font-semibold mb-4">Order Details</h3>
@@ -179,7 +316,11 @@ export default function MyOrders({ user, setUser }) {
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
                           <div>
                             <p className="text-sm text-gray-500">Order Number</p>
-                            <p className="font-medium">#{details.order.order_id}</p>
+                            <p className="font-medium">
+                              #{`ORD-${details.order.order_id
+                                .toString()
+                                .padStart(5, "0")}`}
+                            </p>
                           </div>
 
                           <div>
@@ -188,6 +329,26 @@ export default function MyOrders({ user, setUser }) {
                               {formatDate(details.order.created_at)}
                             </p>
                           </div>
+
+                          {details.order.order_status === "Cancelled" && (
+                            <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4">
+                              <p className="text-sm text-red-700 font-medium">
+                                ❌ Your order has been cancelled
+                              </p>
+
+                              {details.order.cancel_reason && (
+                                <p className="text-sm text-red-600 mt-1">
+                                  Reason: {details.order.cancel_reason}
+                                </p>
+                              )}
+
+                              {details.order.cancelled_at && (
+                                <p className="text-xs text-red-500 mt-1">
+                                  Cancelled on: {new Date(details.order.cancelled_at).toLocaleString()}
+                                </p>
+                              )}
+                            </div>
+                          )}
 
                           <div>
                             <p className="text-sm text-gray-500">Phone Number</p>
@@ -198,7 +359,9 @@ export default function MyOrders({ user, setUser }) {
                             <p className="text-sm text-gray-500">Delivery Address</p>
                             <p className="font-medium">
                               {details.order.address}, {details.order.city}
-                              {details.order.landmark ? `, ${details.order.landmark}` : ""}
+                              {details.order.landmark
+                                ? `, ${details.order.landmark}`
+                                : ""}
                             </p>
                           </div>
 
@@ -250,7 +413,8 @@ export default function MyOrders({ user, setUser }) {
                                 <div>
                                   <p className="font-medium">{item.ingredient_name}</p>
                                   <p className="text-sm text-gray-500">
-                                    {item.brand_name} {item.weight ? `• ${item.weight}` : ""}
+                                    {item.brand_name}{" "}
+                                    {item.weight ? `• ${item.weight}` : ""}
                                   </p>
                                   <p className="text-sm text-gray-500">
                                     Quantity: {item.quantity}
@@ -261,7 +425,10 @@ export default function MyOrders({ user, setUser }) {
                                 </div>
 
                                 <p className="font-semibold">
-                                  Rs. {(Number(item.price) * Number(item.quantity)).toFixed(2)}
+                                  Rs.{" "}
+                                  {(
+                                    Number(item.price) * Number(item.quantity)
+                                  ).toFixed(2)}
                                 </p>
                               </div>
                             ))}
@@ -283,6 +450,42 @@ export default function MyOrders({ user, setUser }) {
           )}
         </div>
       </div>
+
+      {cancelModalOpen && selectedOrder && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 px-4">
+          <div className="bg-white w-full max-w-md rounded-2xl shadow-xl p-6">
+            <h2 className="text-xl font-bold text-gray-900 mb-3">
+              Cancel Order
+            </h2>
+
+            <p className="text-gray-600 mb-6">
+              Are you sure you want to cancel order{" "}
+              <span className="font-semibold">
+                #{`ORD-${selectedOrder.order_id.toString().padStart(5, "0")}`}
+              </span>
+              ?
+            </p>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={handleCloseModal}
+                disabled={cancelLoading}
+                className="px-4 py-2 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50"
+              >
+                No, Keep Order
+              </button>
+
+              <button
+                onClick={handleConfirmCancel}
+                disabled={cancelLoading}
+                className="px-4 py-2 rounded-xl bg-red-500 text-white hover:bg-red-600 disabled:opacity-60"
+              >
+                {cancelLoading ? "Cancelling..." : "Yes, Cancel Order"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <Footer />
     </>

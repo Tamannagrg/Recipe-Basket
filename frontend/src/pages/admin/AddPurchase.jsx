@@ -100,10 +100,10 @@ export default function AddPurchase() {
   }
 
   return (
-    <div className="flex min-h-screen bg-orange-50">
+    <div className="min-h-screen">
       <Sidebar />
 
-      <div className="flex-1 p-8 overflow-y-auto">
+      <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8 p-8">
         <h1 className="text-2xl font-bold mb-6">Add Purchase</h1>
 
         <form onSubmit={handleSubmit} className="space-y-8">

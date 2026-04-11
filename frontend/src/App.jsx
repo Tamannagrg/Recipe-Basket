@@ -19,6 +19,7 @@ import Users from "./pages/admin/Users";
 import AdminRecipes from "./pages/admin/Recipes";
 import Products from "./pages/admin/Products";
 import Orders from "./pages/admin/Orders";
+import OrderDetails from "./pages/admin/OrderDetails";
 import Inventory from "./pages/admin/Inventory";
 import Purchases from "./pages/admin/Purchases";
 import Analytics from "./pages/admin/Analytics";
@@ -101,6 +102,7 @@ function App() {
         <Route path="/admin/recipes" element={<AdminRecipes />} />
         <Route path="/admin/products" element={<Products />} />
         <Route path="/admin/orders" element={<Orders />} />
+        <Route path="/admin/orders/:order_id" element={<OrderDetails />} />
         <Route path="/admin/inventory" element={<Inventory />} />
         <Route path="/admin/purchases" element={<Purchases />} />
         <Route path="/admin/analytics" element={<Analytics />} />

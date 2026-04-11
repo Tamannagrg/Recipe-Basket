@@ -48,6 +48,79 @@ export default function Navbar({ user, setUser, cartRefreshTrigger }) {
     "Seafood",
   ];
 
+  const [cancelNotifications, setCancelNotifications] = useState([]);
+  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [markingSeen, setMarkingSeen] = useState(false);
+
+  const fetchCancelNotifications = async () => {
+    if (!user?.user_id) return;
+  
+    try {
+      const res = await axios.get(
+        `http://localhost:8000/api/orders/user/${user.user_id}/cancel-notifications`
+      );
+  
+      const notifications = res.data || [];
+      setCancelNotifications(notifications);
+  
+      if (notifications.length > 0) {
+        setShowCancelModal(true);
+      }
+    } catch (err) {
+      console.error("Error fetching cancel notifications:", err);
+    }
+  };
+
+  useEffect(() => {
+    if (user?.user_id) {
+      fetchCancelNotifications();
+    }
+  }, [user]);
+
+  const markCancelNotificationsSeen = async () => {
+    if (!user?.user_id || cancelNotifications.length === 0) return;
+  
+    try {
+      setMarkingSeen(true);
+  
+      await axios.put(
+        "http://localhost:8000/api/orders/mark-cancel-notifications-seen",
+        {
+          user_id: user.user_id,
+          order_ids: cancelNotifications.map((order) => order.order_id),
+        }
+      );
+    } catch (err) {
+      console.error("Error marking cancel notifications as seen:", err);
+    } finally {
+      setMarkingSeen(false);
+    }
+  };
+
+  const handleCancelModalOk = async () => {
+    await markCancelNotificationsSeen();
+    setShowCancelModal(false);
+    setCancelNotifications([]);
+  };
+
+  const handleCancelModalViewDetails = async () => {
+    const orderIds = cancelNotifications.map((order) => order.order_id);
+    const firstOrderId = orderIds[0] || null;
+  
+    await markCancelNotificationsSeen();
+  
+    setShowCancelModal(false);
+  
+    navigate("/orders", {
+      state: {
+        priorityCancelledOrderIds: orderIds,
+        autoExpandOrderId: firstOrderId,
+      },
+    });
+  
+    setCancelNotifications([]);
+  };
+  
   const handleLogout = async () => {
     try {
       await axios.post("http://localhost:8000/api/auth/logout");
@@ -71,6 +144,7 @@ export default function Navbar({ user, setUser, cartRefreshTrigger }) {
   }, []);
 
   return (
+    <>
     <nav className="sticky top-0 w-full bg-white flex justify-between items-center px-[60px] h-20 border-b border-gray-200 z-50">
       {/* Logo */}
       <div className="cursor-pointer" onClick={() => navigate("/")}>
@@ -182,5 +256,74 @@ export default function Navbar({ user, setUser, cartRefreshTrigger }) {
         </div>
       </div>
     </nav>
+
+    {showCancelModal && cancelNotifications.length > 0 && (
+      <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-[100] px-4">
+        <div className="bg-white w-full max-w-lg rounded-2xl shadow-xl p-6">
+          <h2 className="text-xl font-bold text-red-600 mb-3">
+            {cancelNotifications.length === 1 ? "Order Cancelled" : "Order Updates"}
+          </h2>
+    
+          {cancelNotifications.length === 1 ? (
+            <div className="text-gray-700 space-y-2">
+              <p>
+                Your order{" "}
+                <span className="font-semibold">
+                  #{`ORD-${cancelNotifications[0].order_id
+                    .toString()
+                    .padStart(5, "0")}`}
+                </span>{" "}
+                has been cancelled.
+              </p>
+              <p>
+                <span className="font-medium">Reason:</span>{" "}
+                {cancelNotifications[0].cancel_reason || "No reason provided"}
+              </p>
+            </div>
+          ) : (
+            <div>
+              <p className="text-gray-700 mb-3">
+                The following orders have been cancelled:
+              </p>
+    
+              <div className="space-y-3 max-h-64 overflow-y-auto">
+                {cancelNotifications.map((order) => (
+                  <div
+                    key={order.order_id}
+                    className="border border-red-100 bg-red-50 rounded-xl p-3"
+                  >
+                    <p className="font-semibold text-red-700">
+                      #{`ORD-${order.order_id.toString().padStart(5, "0")}`}
+                    </p>
+                    <p className="text-sm text-red-600 mt-1">
+                      Reason: {order.cancel_reason || "No reason provided"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+    
+          <div className="flex justify-end gap-3 mt-6">
+            <button
+              onClick={handleCancelModalOk}
+              disabled={markingSeen}
+              className="px-4 py-2 rounded-xl border border-gray-300 text-gray-700 hover:bg-gray-50"
+            >
+              {markingSeen ? "Please wait..." : "OK"}
+            </button>
+    
+            <button
+              onClick={handleCancelModalViewDetails}
+              disabled={markingSeen}
+              className="px-4 py-2 rounded-xl bg-orange-500 text-white hover:bg-orange-600"
+            >
+              {markingSeen ? "Please wait..." : "View Details"}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
   );
 }

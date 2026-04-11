@@ -23,7 +23,7 @@ export default function Products() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen bg-orange-50">
       <Sidebar />
 
       <div className="flex-1 p-8 overflow-y-auto">
@@ -33,12 +33,24 @@ export default function Products() {
           <table className="min-w-full divide-y divide-gray-200">
             <thead className="bg-orange-100">
               <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">Ingredient</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">Brand</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">Weight</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">Selling Price</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">Stock</th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase">Status</th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                  Ingredient
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                  Brand
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                  Weight
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                  Selling Price
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                  Stock
+                </th>
+                <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                  Status
+                </th>
               </tr>
             </thead>
 
@@ -58,14 +70,22 @@ export default function Products() {
               ) : (
                 products.map((product) => (
                   <tr key={product.product_id} className="hover:bg-orange-50">
-                    <td className="px-6 py-4 text-sm text-gray-700">{product.ingredient_name}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{product.brand_name}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{product.weight}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">Rs. {product.price}</td>
-                    <td className="px-6 py-4 text-sm text-gray-700">{product.stock_quantity}
-                      {/* {Number(product.stock_quantity) > 0 ? product.stock_quantity : "Out of Stock"} */}
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                      {product.ingredient_name}
                     </td>
-                    <td className="px-6 py-4 text-sm">
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                      {product.brand_name}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                      {product.weight}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                      Rs. {product.price}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                      {product.stock_quantity}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm">
                       {product.stock_status === "out_of_stock" ? (
                         <span className="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-medium">
                           Out of Stock
