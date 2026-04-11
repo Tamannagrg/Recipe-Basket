@@ -52,10 +52,10 @@ export default function ViewRecipe() {
   const { recipe, categories, ingredients, steps } = recipeData;
 
   return (
-    <div className="flex min-h-screen bg-orange-50">
+    <div className="min-h-screen bg-orange-50">
       <Sidebar />
 
-      <div className="flex-1 p-8 overflow-y-auto">
+      <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <div className="flex justify-between items-center mb-6">
             {/* Left arrow */}
             <button

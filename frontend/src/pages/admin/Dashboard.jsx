@@ -3,10 +3,10 @@ import Sidebar from "./Sidebar"
 
 export default function AdminDashboard() {
   return (
-    <div className="flex h-screen bg-yellow-45">
+    <div className="min-h-screen">
       <Sidebar />
       {/* Main Content */}
-      <div className="flex-1 p-8 overflow-y-auto">
+      <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
 
         {/* Header */}
         <h1 className="text-2xl font-bold mb-6">

@@ -183,10 +183,10 @@ export default function AddRecipe() {
   }
 
   return (
-    <div className="flex min-h-screen bg-orange-50">
+    <div className="min-h-screen bg-orange-50">
       <Sidebar />
 
-      <div className="flex-1 p-8 overflow-y-auto m-10">
+      <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <h1 className="text-4xl font-bold mb-6">Add Recipe</h1>
 
         <form onSubmit={handleSubmit} className="space-y-8">

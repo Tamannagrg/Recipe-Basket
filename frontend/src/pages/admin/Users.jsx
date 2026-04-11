@@ -80,10 +80,10 @@ export default function Users() {
   };
 
   return (
-    <div className="flex min-h-screen">
+    <div className="min-h-screen">
       <Sidebar />
 
-      <div className="flex-1 p-8 overflow-y-auto">
+      <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <div className="flex justify-between items-center mb-6">
           <h1 className="text-2xl font-bold text-gray-800">Users Management</h1>
         </div>

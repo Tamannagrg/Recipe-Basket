@@ -100,7 +100,7 @@ export default function AddPurchase() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-orange-50">
       <Sidebar />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8 p-8">
