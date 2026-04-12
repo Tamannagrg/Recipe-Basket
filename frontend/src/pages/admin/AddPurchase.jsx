@@ -22,6 +22,7 @@ export default function AddPurchase() {
     purchase_price: "",
   });
 
+  const [image, setImage] = useState(null);
   const [ingredients, setIngredients] = useState([]);
   const [brands, setBrands] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -56,22 +57,42 @@ export default function AddPurchase() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-  
+
     try {
       setLoading(true);
-  
-      console.log("Submitting purchase data:", formData);
-  
-      const res = await axios.post("http://localhost:8000/api/admin/purchases", {
-        ...formData,
-        supplier_id: formData.supplier_id ? Number(formData.supplier_id) : null,
-        quantity: formData.quantity ? Number(formData.quantity) : null,
-        selling_price: formData.selling_price ? Number(formData.selling_price) : null,
-        purchase_price: formData.purchase_price ? Number(formData.purchase_price) : null,
-      });
-  
+
+      const submitData = new FormData();
+
+      submitData.append("ingredient_name", formData.ingredient_name);
+      submitData.append("unit", formData.unit);
+      submitData.append("brand_name", formData.brand_name);
+      submitData.append("weight", formData.weight);
+      submitData.append("selling_price", formData.selling_price);
+      submitData.append("supplier_mode", formData.supplier_mode);
+      submitData.append("supplier_id", formData.supplier_id || "");
+      submitData.append("supplier_name", formData.supplier_name);
+      submitData.append("phone", formData.phone);
+      submitData.append("address", formData.address);
+      submitData.append("purchase_date", formData.purchase_date);
+      submitData.append("quantity", formData.quantity);
+      submitData.append("purchase_price", formData.purchase_price);
+
+      if (image) {
+        submitData.append("image", image);
+      }
+
+      const res = await axios.post(
+        "http://localhost:8000/api/admin/purchases",
+        submitData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
       console.log("Success response:", res.data);
-  
+
       alert("Purchase added successfully");
       navigate("/admin/purchases");
     } catch (err) {
@@ -79,7 +100,7 @@ export default function AddPurchase() {
       console.log("Submitted formData:", formData);
       console.log("Backend response data:", err.response?.data);
       console.log("Backend response status:", err.response?.status);
-  
+
       alert(
         err.response?.data?.error ||
         err.response?.data?.message ||
@@ -177,6 +198,16 @@ export default function AddPurchase() {
                 onChange={handleChange}
                 className="border rounded-lg px-4 py-2 w-full"
                 required
+              />
+            </div>
+
+            <div>
+              <label className="block mb-2 font-medium">Product Image</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setImage(e.target.files[0])}
+                className="border rounded-lg px-4 py-2 w-full"
               />
             </div>
 

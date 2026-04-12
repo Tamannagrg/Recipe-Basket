@@ -7,6 +7,10 @@ export default function Products() {
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
 
+  const [editingProductId, setEditingProductId] = useState(null);
+  const [selectedImage, setSelectedImage] = useState(null);
+  const [savingImage, setSavingImage] = useState(false);
+
   const productsPerPage = 12;
 
   useEffect(() => {
@@ -32,17 +36,66 @@ export default function Products() {
 
   const handlePageChange = (pageNumber) => {
     setCurrentPage(pageNumber);
+    setEditingProductId(null);
+    setSelectedImage(null);
   };
 
   const handlePrevious = () => {
     if (currentPage > 1) {
       setCurrentPage((prev) => prev - 1);
+      setEditingProductId(null);
+      setSelectedImage(null);
     }
   };
 
   const handleNext = () => {
     if (currentPage < totalPages) {
       setCurrentPage((prev) => prev + 1);
+      setEditingProductId(null);
+      setSelectedImage(null);
+    }
+  };
+
+  const handleEditClick = (productId) => {
+    setEditingProductId(productId);
+    setSelectedImage(null);
+  };
+
+  const handleCancelEdit = () => {
+    setEditingProductId(null);
+    setSelectedImage(null);
+  };
+
+  const handleSaveImage = async (productId) => {
+    if (!selectedImage) {
+      alert("Please select an image first");
+      return;
+    }
+
+    try {
+      setSavingImage(true);
+
+      const formData = new FormData();
+      formData.append("image", selectedImage);
+
+      await axios.put(
+        `http://localhost:8000/api/admin/products/${productId}/image`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+
+      await fetchProducts();
+      handleCancelEdit();
+      alert("Product image updated successfully");
+    } catch (err) {
+      console.error("Error updating product image:", err);
+      alert(err.response?.data?.error || "Failed to update product image");
+    } finally {
+      setSavingImage(false);
     }
   };
 
@@ -76,56 +129,124 @@ export default function Products() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
                     Status
                   </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    Action
+                  </th>
                 </tr>
               </thead>
 
               <tbody className="bg-white divide-y divide-gray-200">
                 {loading ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
+                    <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
                       Loading...
                     </td>
                   </tr>
                 ) : products.length === 0 ? (
                   <tr>
-                    <td colSpan="6" className="px-6 py-4 text-center text-gray-500">
+                    <td colSpan="7" className="px-6 py-4 text-center text-gray-500">
                       No products found
                     </td>
                   </tr>
                 ) : (
                   currentProducts.map((product) => (
-                    <tr key={product.product_id} className="hover:bg-orange-50">
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                        {product.ingredient_name}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                        {product.brand_name}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                        {product.weight}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                        Rs. {product.price}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
-                        {product.stock_quantity}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm">
-                        {product.stock_status === "out_of_stock" ? (
-                          <span className="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-medium">
-                            Out of Stock
-                          </span>
-                        ) : product.stock_status === "low_stock" ? (
-                          <span className="px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-medium">
-                            Low Stock
-                          </span>
-                        ) : (
-                          <span className="px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-medium">
-                            In Stock
-                          </span>
-                        )}
-                      </td>
-                    </tr>
+                    <>
+                      <tr key={product.product_id} className="hover:bg-orange-50">
+                        <td className="px-6 py-4 text-sm text-gray-700">
+                          <div className="flex items-center gap-3">
+                            {product.image ? (
+                              <img
+                                src={`http://localhost:8000${product.image}`}
+                                alt={product.ingredient_name}
+                                className="w-12 h-12 rounded-md object-cover shrink-0"
+                              />
+                            ) : (
+                              <div className="w-12 h-12 rounded-md bg-gray-100 flex items-center justify-center text-[10px] text-gray-400 shrink-0">
+                                No image
+                              </div>
+                            )}
+
+                            <span className="whitespace-nowrap">
+                              {product.ingredient_name}
+                            </span>
+                          </div>
+                        </td>
+
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {product.brand_name}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {product.weight}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          Rs. {product.price}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          {product.stock_quantity}
+                        </td>
+                        <td className="px-6 py-4 whitespace-nowrap text-sm">
+                          {product.stock_status === "out_of_stock" ? (
+                            <span className="px-3 py-1 rounded-full bg-red-100 text-red-700 text-xs font-medium">
+                              Out of Stock
+                            </span>
+                          ) : product.stock_status === "low_stock" ? (
+                            <span className="px-3 py-1 rounded-full bg-yellow-100 text-yellow-700 text-xs font-medium">
+                              Low Stock
+                            </span>
+                          ) : (
+                            <span className="px-3 py-1 rounded-full bg-green-100 text-green-700 text-xs font-medium">
+                              In Stock
+                            </span>
+                          )}
+                        </td>
+
+                        <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                          <button
+                            onClick={() => handleEditClick(product.product_id)}
+                            className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded"
+                          >
+                            Edit Image
+                          </button>
+                        </td>
+                      </tr>
+
+                      {editingProductId === product.product_id && (
+                        <tr>
+                          <td colSpan="7" className="px-6 py-4 bg-orange-50">
+                            <div className="flex flex-col md:flex-row md:items-center gap-4">
+                              <div className="w-full md:w-auto">
+                                <label className="block text-sm font-medium mb-2">
+                                  Select New Image
+                                </label>
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  onChange={(e) => setSelectedImage(e.target.files[0])}
+                                  className="border rounded-lg px-3 py-2 w-full"
+                                />
+                              </div>
+
+                              <div className="flex gap-3">
+                                <button
+                                  onClick={() => handleSaveImage(product.product_id)}
+                                  disabled={savingImage}
+                                  className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg"
+                                >
+                                  {savingImage ? "Saving..." : "Save Image"}
+                                </button>
+
+                                <button
+                                  onClick={handleCancelEdit}
+                                  className="bg-gray-400 hover:bg-gray-500 text-white px-4 py-2 rounded-lg"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          </td>
+                        </tr>
+                      )}
+                    </>
                   ))
                 )}
               </tbody>

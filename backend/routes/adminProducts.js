@@ -1,13 +1,35 @@
 import express from "express";
 import pool from "../config/db.js";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
 
 const router = express.Router();
+
+const uploadPath = "uploads/products";
+
+if (!fs.existsSync(uploadPath)) {
+  fs.mkdirSync(uploadPath, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, uploadPath);
+  },
+  filename: function (req, file, cb) {
+    const uniqueName = Date.now() + "-" + file.originalname.replace(/\s+/g, "-");
+    cb(null, uniqueName);
+  },
+});
+
+const upload = multer({ storage });
 
 router.get("/products", async (req, res) => {
   try {
     const result = await pool.query(`
       SELECT
         p.product_id,
+        p.image,
         i.ingredient_name,
         b.brand_name,
         p.weight,
@@ -43,6 +65,40 @@ router.get("/products", async (req, res) => {
   } catch (err) {
     console.error("Failed to fetch products:", err);
     res.status(500).json({ error: "Failed to fetch products" });
+  }
+});
+
+router.put("/products/:id/image", upload.single("image"), async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    if (!req.file) {
+      return res.status(400).json({ error: "Image file is required" });
+    }
+
+    const imagePath = `/uploads/products/${req.file.filename}`;
+
+    const result = await pool.query(
+      `
+      UPDATE products
+      SET image = $1
+      WHERE product_id = $2
+      RETURNING *
+      `,
+      [imagePath, id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: "Product not found" });
+    }
+
+    res.json({
+      message: "Product image updated successfully",
+      product: result.rows[0],
+    });
+  } catch (err) {
+    console.error("Failed to update product image:", err);
+    res.status(500).json({ error: "Failed to update product image" });
   }
 });
 
