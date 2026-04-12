@@ -163,9 +163,9 @@ export default function Recipes() {
             <button
               onClick={handlePrevious}
               disabled={currentPage === 1}
-              className="px-4 py-2 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              className="text-sm font-medium text-gray-600 hover:text-orange-500 disabled:opacity-50"
             >
-              &lt;&lt;
+              &lt;
             </button>
 
             {[...Array(totalPages)].map((_, index) => {
@@ -174,10 +174,10 @@ export default function Recipes() {
                 <button
                   key={pageNumber}
                   onClick={() => handlePageChange(pageNumber)}
-                  className={`px-4 py-2 text-xs rounded-m border ${
+                  className={`text-sm font-medium px-2 ${
                     currentPage === pageNumber
-                      ? "bg-orange-500 text-white border-orange-500"
-                      : "bg-white text-gray-700 hover:bg-gray-50"
+                      ? "text-orange-500"
+                      : "text-gray-600 hover:text-orange-500"
                   }`}
                 >
                   {pageNumber}
@@ -188,9 +188,9 @@ export default function Recipes() {
             <button
               onClick={handleNext}
               disabled={currentPage === totalPages}
-              className="px-4 py-2 text-gray-700 disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              className="text-sm font-medium text-gray-600 hover:text-orange-500 disabled:opacity-50"
             >
-              &gt;&gt;
+              &gt;
             </button>
           </div>
           </div>
