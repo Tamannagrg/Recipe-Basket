@@ -9,7 +9,7 @@ export default function AdminDashboard() {
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
 
         {/* Header */}
-        <h1 className="text-2xl font-bold mb-6">
+        <h1 className="text-4xl font-bold mb-6">
           Dashboard
         </h1>
 

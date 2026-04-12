@@ -80,7 +80,7 @@ export default function Users() {
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <div className="flex justify-between items-center mb-6">
-          <h1 className="text-2xl font-bold text-gray-800">Users Management</h1>
+          <h1 className="text-4xl font-bold text-gray-800">Users Management</h1>
         </div>
 
         <div className="flex flex-wrap gap-3 mb-6">

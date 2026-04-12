@@ -50,7 +50,7 @@ export default function Recipes() {
 
       <div className="ml-64 h-screen flex flex-col p-6 md:p-8">
         <div className="flex items-center justify-between mb-6 shrink-0">
-          <h1 className="text-2xl font-bold">All Recipes</h1>
+          <h1 className="text-4xl font-bold">All Recipes</h1>
 
           <button
             onClick={() => navigate("/admin/recipes/add")}

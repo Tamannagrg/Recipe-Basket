@@ -27,7 +27,7 @@ export default function Inventory() {
       <Sidebar />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
-        <h1 className="text-2xl font-bold mb-6">Inventory Alerts</h1>
+        <h1 className="text-4xl font-bold mb-6">Inventory Alerts</h1>
 
         <div className="bg-white shadow-md rounded-lg overflow-hidden">
           {loading ? (

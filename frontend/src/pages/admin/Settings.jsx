@@ -21,7 +21,7 @@ export default function Settings({ setUser }) {
       <Sidebar />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
-        <h1 className="text-2xl font-bold mb-4">Admin Settings</h1>
+        <h1 className="text-4xl font-bold mb-4">Admin Settings</h1>
 
         <div className="bg-white p-6 shadow rounded-xl max-w-xl">
           <p className="mb-6 text-gray-700">

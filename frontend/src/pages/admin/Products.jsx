@@ -51,7 +51,7 @@ export default function Products() {
       <Sidebar />
 
       <div className="ml-64 h-screen flex flex-col p-6 md:p-8">
-        <h1 className="text-2xl font-bold mb-6 shrink-0">Store Products</h1>
+        <h1 className="text-4xl font-bold mb-6 shrink-0">Store Products</h1>
 
         <div className="flex-1 min-h-0 overflow-y-auto">
           <div className="overflow-x-auto bg-white shadow-md rounded-lg">
