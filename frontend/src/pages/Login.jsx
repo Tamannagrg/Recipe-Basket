@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { FaEye, FaEyeSlash } from "react-icons/fa";
 import axios from "axios";
 
 const Login = ({setUser}) => {
@@ -32,6 +33,17 @@ const Login = ({setUser}) => {
     }
   }
 
+  const [showPassword, setShowPassword] = useState({
+    password: false,
+  });
+
+  const togglePassword = (field) => {
+    setShowPassword((prev) => ({
+      ...prev,
+      [field]: !prev[field],
+    }));
+  };
+
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-100">
       <form className="bg-white p-8 rounded-2xl w-96 shadow-lg" onSubmit={handleSubmit}>
@@ -45,13 +57,21 @@ const Login = ({setUser}) => {
           className="w-full border p-2 mb-3 rounded" required
           onChange={(e) => setForm({ ...form, email: e.target.value })} 
         />
+        <div className="relative mb-4">
+          <input
+            type={showPassword.password ? "text" : "password"}
+            placeholder="Password" required
+            className="w-full border p-2 mb-4 rounded"
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+          />
 
-        <input
-          type="password"
-          placeholder="Password" required
-          className="w-full border p-2 mb-4 rounded"
-          onChange={(e) => setForm({ ...form, password: e.target.value })}
-        />
+          <span
+              onClick={() => togglePassword("password")}
+              className="absolute right-3 top-3 cursor-pointer text-gray-500"
+            >
+              {showPassword.password ? <FaEye /> : <FaEyeSlash />}
+            </span>
+          </div>
 
         <button
           className="w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600 transition"

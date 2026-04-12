@@ -11,6 +11,7 @@ import categoriesRoutes from "./routes/categories.js";
 import cartRoutes from "./routes/cart.js";
 import productsRoutes from "./routes/products.js";
 import ordersRoutes from "./routes/orders.js";
+import profileRoutes from "./routes/profile.js";
 
 import adminRecipesRoutes from "./routes/adminRecipes.js";
 import supplierRoutes from "./routes/suppliers.js";
@@ -40,6 +41,8 @@ app.use("/api/categories", categoriesRoutes);
 app.use("/api", cartRoutes);
 app.use("/api", productsRoutes);
 app.use("/api", ordersRoutes);
+app.use("/api/profile", profileRoutes);
+app.use("/uploads", express.static("uploads"));
 
 app.use("/api/admin", adminRoutes);
 app.use("/api/admin", adminUsersRoutes);

@@ -9,7 +9,7 @@ import Categories from "./pages/Categories";
 import About from "./pages/About";
 import RecipeDetails from "./pages/RecipeDetails";
 import CartPage from "./pages/Cart";
-import Profile from "./pages/Profile";
+import Profile from "./pages/MyProfile";
 import MyOrders from "./pages/MyOrders";
 import Checkout from "./pages/Checkout";
 import OrderSuccess from "./pages/OrderSuccess";
