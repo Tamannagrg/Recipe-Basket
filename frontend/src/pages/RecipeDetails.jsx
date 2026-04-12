@@ -49,86 +49,65 @@ export default function RecipeDetails({ user, setUser }) {
     setCartLoading(true);
     setCartError("");
     setAddedToCart(false);
-
+  
     try {
-      // Use logged-in user's id. Fall back to 1 for local dev only.
       const user_id = user?.user_id ?? 1;
-
-      // 1. Get or create cart for this user
+  
       const cartRes = await axios.post("http://localhost:8000/api/cart", {
         user_id,
       });
+  
       const cart_id = cartRes.data.cart_id;
-
-      console.log("Cart ID (add):", cart_id);
-
-      // 2. For each ingredient, pick the first available product and add to cart
-      const results = await Promise.allSettled(
+  
+      await Promise.allSettled(
         ingredients.map(async (ing) => {
-          console.log("INGREDIENT:", ing);
           try {
             const productRes = await axios.get(
               `http://localhost:8000/api/products/by-ingredient/${encodeURIComponent(
                 ing.ingredient_name
               )}`
             );
-      
-            const products = productRes.data;
-
-            // Find first product with stock > 0
+  
+            const products = productRes.data || [];
+  
+            if (!products.length) {
+              return;
+            }
+  
             let selectedProduct = null;
-
+  
             for (const p of products) {
               const stockRes = await axios.get(
                 `http://localhost:8000/api/products/stock/${p.product_id}`
               );
-
-              if (stockRes.data.stock > 0) {
+  
+              if (Number(stockRes.data.stock) > 0) {
                 selectedProduct = p;
                 break;
               }
             }
-
-            // If none in stock → take first (for display only)
+  
             if (!selectedProduct) {
               selectedProduct = products[0];
             }
-
+  
             await axios.post("http://localhost:8000/api/cart/add", {
               cart_id,
               product_id: selectedProduct.product_id,
               ingredient_id: ing.ingredient_id,
+              recipe_id: Number(id),
             });
-      
-            if (!products || products.length === 0) {
-              console.log("❌ No product for:", ing.ingredient_name);
-              return;
-            }
-      
-            const product = products[0];
-
-            console.log("INGREDIENT:", ing);
-      
-            console.log("ADDING:", {
-              cart_id,
-              product_id: product.product_id,
-              ingredient_id: ing.ingredient_id,
-            });
-      
-            await axios.post("http://localhost:8000/api/cart/add", {
-              cart_id,
-              product_id: product.product_id,
-              ingredient_id: ing.ingredient_id,
-            });
-      
           } catch (err) {
-            console.error("❌ ADD FAILED:", ing.ingredient_name, err.response?.data || err.message);
+            console.error(
+              "Add to cart failed for:",
+              ing.ingredient_name,
+              err.response?.data || err.message
+            );
           }
         })
       );
-
+  
       setAddedToCart(true);
-      // Tell the Navbar to refresh its cart badge
       setCartRefreshTrigger((prev) => prev + 1);
       setTimeout(() => setAddedToCart(false), 3000);
     } catch (err) {

@@ -26,7 +26,6 @@ function SwitchModal({ item, onClose, onSwitch }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
       <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 overflow-hidden">
-        {/* Header */}
         <div className="flex items-center justify-between px-6 py-4 border-b">
           <div>
             <h3 className="text-lg font-semibold text-gray-800">
@@ -42,7 +41,6 @@ function SwitchModal({ item, onClose, onSwitch }) {
           </button>
         </div>
 
-        {/* Options */}
         <div className="p-4 max-h-80 overflow-y-auto space-y-2">
           {loading ? (
             <p className="text-center text-gray-400 py-8">
@@ -55,6 +53,7 @@ function SwitchModal({ item, onClose, onSwitch }) {
           ) : (
             options.map((opt) => {
               const isCurrent = opt.product_id === item.product_id;
+
               return (
                 <button
                   key={opt.product_id}
@@ -90,12 +89,25 @@ function SwitchModal({ item, onClose, onSwitch }) {
   );
 }
 
-// Cart Item Row 
-function CartItemRow({ item, onIncrease, onDecrease, onRemove, onSwitch }) {
+// Cart Item Row
+function CartItemRow({
+  item,
+  onIncrease,
+  onDecrease,
+  onRemove,
+  onSwitch,
+  customDecrease,
+}) {
   const isInactive = !item.is_active || item.quantity === 0;
+  const isOutOfStock = Number(item.stock) === 0;
 
-  const isOutOfStock = item.stock === 0;
-  const noAlternative = item.noAlternative;
+  const handleMinusClick = () => {
+    if (customDecrease) {
+      customDecrease(item);
+    } else {
+      onDecrease(item.cart_item_id);
+    }
+  };
 
   return (
     <div
@@ -105,37 +117,47 @@ function CartItemRow({ item, onIncrease, onDecrease, onRemove, onSwitch }) {
           : "border-gray-100 bg-white hover:shadow-sm"
       }`}
     >
-      {/* Ingredient Info */}
-      <div className="flex-1 min-w-0">
-        <p className="font-medium text-gray-800 truncate">
-          {item.ingredient_name}
-        </p>
-        {!isInactive && (
-          <p className="text-sm text-gray-500">
-            {item.brand_name} · {item.weight}
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
+          {item.image ? (
+            <img
+              src={`http://localhost:8000${item.image}`}
+              alt={item.ingredient_name}
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
+              No image
+            </div>
+          )}
+        </div>
+
+        <div className="min-w-0">
+          <p className="font-medium text-gray-800 truncate">
+            {item.ingredient_name}
           </p>
-        )}
-        {isInactive && (
-          <p className="text-xs text-gray-400 mt-0.5">Removed from cart</p>
-        )}
+          {!isInactive && (
+            <p className="text-sm text-gray-500">
+              {item.brand_name} · {item.weight}
+            </p>
+          )}
+          {isInactive && (
+            <p className="text-xs text-gray-400 mt-0.5">Removed from cart</p>
+          )}
+        </div>
       </div>
 
-      {/* Price */}
       {!isInactive && (
         <div className="text-right shrink-0">
           <p className="font-semibold text-gray-800">
-            Rs. {(item.price * item.quantity).toFixed(2)}
+            Rs. {(Number(item.price) * Number(item.quantity)).toFixed(2)}
           </p>
-          <p className="text-xs text-gray-400">
-            Rs. {item.price} each
-          </p>
+          <p className="text-xs text-gray-400">Rs. {item.price} each</p>
         </div>
       )}
 
-      {/* Controls */}
       <div className="flex items-center gap-2 shrink-0">
         {isInactive ? (
-          /* Re-add button */
           <button
             onClick={() => onIncrease(item.cart_item_id)}
             title="Add back to cart"
@@ -144,10 +166,9 @@ function CartItemRow({ item, onIncrease, onDecrease, onRemove, onSwitch }) {
             +
           </button>
         ) : isOutOfStock ? (
-          // 🟡 CASE 2: OUT OF STOCK BUT CAN SWITCH
           <>
             <span className="text-red-500 text-sm">Out of stock</span>
-      
+
             <button
               onClick={() => onSwitch(item)}
               title="Switch product"
@@ -170,10 +191,9 @@ function CartItemRow({ item, onIncrease, onDecrease, onRemove, onSwitch }) {
           </>
         ) : (
           <>
-            {/* Quantity controls */}
             <div className="flex items-center border border-gray-200 rounded-lg overflow-hidden">
               <button
-                onClick={() => onDecrease(item.cart_item_id)}
+                onClick={handleMinusClick}
                 className="w-8 h-8 flex items-center justify-center text-gray-500 hover:bg-gray-100 transition text-lg font-bold"
               >
                 −
@@ -189,7 +209,6 @@ function CartItemRow({ item, onIncrease, onDecrease, onRemove, onSwitch }) {
               </button>
             </div>
 
-            {/* Switch */}
             <button
               onClick={() => onSwitch(item)}
               title="Switch product"
@@ -210,7 +229,6 @@ function CartItemRow({ item, onIncrease, onDecrease, onRemove, onSwitch }) {
               </svg>
             </button>
 
-            {/* Remove */}
             <button
               onClick={() => onRemove(item.cart_item_id)}
               title="Remove item"
@@ -241,6 +259,10 @@ function CartItemRow({ item, onIncrease, onDecrease, onRemove, onSwitch }) {
 export default function CartPage({ user, setUser }) {
   const navigate = useNavigate();
 
+  const [recipeToRemove, setRecipeToRemove] = useState(null);
+  const [removingRecipe, setRemovingRecipe] = useState(false);
+  const [recipeRemoveError, setRecipeRemoveError] = useState("");
+
   const [cartId, setCartId] = useState(null);
   const [items, setItems] = useState([]);
   const [totalPrice, setTotalPrice] = useState(0);
@@ -254,38 +276,30 @@ export default function CartPage({ user, setUser }) {
       await axios.post("http://localhost:8000/api/cart/clear", {
         cart_id: cartId,
       });
-  
-      // Refresh UI immediately
+
       setItems([]);
       setTotalPrice(0);
-  
-      setCartRefreshTrigger(prev => prev + 1);
-  
+      setCartRefreshTrigger((prev) => prev + 1);
     } catch (err) {
       console.error("Error clearing cart:", err);
     }
   };
 
-  // Fetch cart
   const fetchCart = async () => {
     try {
       const user_id = user?.user_id || 1;
 
-      // Get/create cart
       const cartRes = await axios.post("http://localhost:8000/api/cart", {
         user_id,
       });
+
       const cid = Number(cartRes.data.cart_id);
-      console.log("Cart ID (fetch):", cid);
       setCartId(cid);
 
-      // Fetch items
       const res = await axios.get(`http://localhost:8000/api/cart/${cid}`);
 
-      // Mark is_active from the API response (we need to re-fetch is_active)
-      // The GET /cart/:id endpoint currently strips is_active — let's handle both cases
       setItems(res.data.items || []);
-      setTotalPrice(res.data.total_price || 0);
+      setTotalPrice(Number(res.data.total_price) || 0);
     } catch (err) {
       console.error("Error fetching cart:", err);
     } finally {
@@ -297,7 +311,6 @@ export default function CartPage({ user, setUser }) {
     fetchCart();
   }, [user]);
 
-  // Handlers
   const handleIncrease = async (cart_item_id) => {
     try {
       await axios.post("http://localhost:8000/api/cart/increase", {
@@ -305,7 +318,7 @@ export default function CartPage({ user, setUser }) {
         amount: 1,
       });
 
-      setCartRefreshTrigger(prev => prev + 1);
+      setCartRefreshTrigger((prev) => prev + 1);
       fetchCart();
     } catch (err) {
       if (err.response?.data?.error === "Not enough stock available") {
@@ -321,7 +334,7 @@ export default function CartPage({ user, setUser }) {
         amount: 1,
       });
 
-      setCartRefreshTrigger(prev => prev - 1);
+      setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
     } catch (err) {
       console.error("Decrease error:", err);
@@ -330,31 +343,32 @@ export default function CartPage({ user, setUser }) {
 
   const handleRemove = async (cart_item_id) => {
     try {
-      setItems(prevItems => {
-        const updated = prevItems.map(item =>
+      setItems((prevItems) => {
+        const updated = prevItems.map((item) =>
           item.cart_item_id === cart_item_id
             ? { ...item, is_active: false, quantity: 0 }
             : item
         );
-  
-        // ✅ calculate total safely here
+
         const newTotal = updated
-          .filter(item => item.is_active && item.quantity > 0)
-          .reduce((sum, item) => sum + item.price * item.quantity, 0);
-  
+          .filter(
+            (item) =>
+              item.is_active && item.quantity > 0 && Number(item.stock) > 0
+          )
+          .reduce(
+            (sum, item) => sum + Number(item.price) * Number(item.quantity),
+            0
+          );
+
         setTotalPrice(newTotal);
-  
         return updated;
       });
-  
-      // ✅ trigger navbar
-      setCartRefreshTrigger(prev => prev + 1);
-  
-      // ✅ backend
+
+      setCartRefreshTrigger((prev) => prev + 1);
+
       await axios.post("http://localhost:8000/api/cart/remove", {
         cart_item_id,
       });
-  
     } catch (err) {
       console.error("Remove error:", err);
     }
@@ -362,33 +376,123 @@ export default function CartPage({ user, setUser }) {
 
   const handleSwitch = async (new_product_id) => {
     if (!switchingItem) return;
+
     try {
       await axios.post("http://localhost:8000/api/cart/switch", {
         cart_item_id: switchingItem.cart_item_id,
         new_product_id,
       });
-      setSwitchingItem(null);
 
-      setCartRefreshTrigger(prev => prev - 1);
+      setSwitchingItem(null);
+      setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
     } catch (err) {
       console.error("Switch error:", err);
     }
   };
 
-  //  Derived state 
+  const handleSharedDecrease = async (sharedItem) => {
+    try {
+      await axios.post("http://localhost:8000/api/cart/decrease", {
+        cart_item_id: sharedItem.cart_item_id,
+        amount: 1,
+      });
+
+      setCartRefreshTrigger((prev) => prev - 1);
+      fetchCart();
+    } catch (err) {
+      console.error("Shared decrease error:", err);
+    }
+  };
+
+  const handleRemoveRecipe = async () => {
+    if (!recipeToRemove?.recipe_id) return;
+  
+    try {
+      setRemovingRecipe(true);
+      setRecipeRemoveError("");
+  
+      // remove recipe link from BOTH active and inactive items
+      const affectedItems = items.filter((item) =>
+        (item.linked_recipes || []).some(
+          (r) => Number(r.recipe_id) === Number(recipeToRemove.recipe_id)
+        )
+      );
+  
+      if (affectedItems.length === 0) {
+        setRecipeRemoveError("No ingredients found for this recipe.");
+        return;
+      }
+  
+      await Promise.all(
+        affectedItems.map((item) =>
+          axios.post("http://localhost:8000/api/cart/remove-recipe-link", {
+            cart_item_id: item.cart_item_id,
+            recipe_id: recipeToRemove.recipe_id,
+          })
+        )
+      );
+  
+      setRecipeToRemove(null);
+      setRecipeRemoveError("");
+      setCartRefreshTrigger((prev) => prev + 1);
+      fetchCart();
+    } catch (err) {
+      console.error("Error removing recipe items:", err);
+      setRecipeRemoveError(
+        err.response?.data?.error || "Failed to remove recipe items"
+      );
+    } finally {
+      setRemovingRecipe(false);
+    }
+  };
+
   const activeItems = items.filter((i) => i.is_active && i.quantity > 0);
   const inactiveItems = items.filter((i) => !i.is_active || i.quantity === 0);
   const hasAnyItems = items.length > 0;
 
-  // Render
+  const purchasableActiveItems = activeItems.filter(
+    (item) => Number(item.stock) > 0
+  );
+
+  const sharedItemsWithRecipes = activeItems.filter(
+    (item) => (item.linked_recipes || []).length >= 2
+  );
+
+  const nonSharedItems = activeItems.filter(
+    (item) => (item.linked_recipes || []).length < 2
+  );
+
+  const recipeSectionsMap = new Map();
+
+  nonSharedItems.forEach((item) => {
+    const recipe = item.linked_recipes?.[0];
+    const recipeKey = recipe?.recipe_id || `recipe-${item.cart_item_id}`;
+
+    if (!recipeSectionsMap.has(recipeKey)) {
+      recipeSectionsMap.set(recipeKey, {
+        recipe_id: recipe?.recipe_id || null,
+        recipe_name: recipe?.recipe_name || "Recipe Items",
+        recipe_image: recipe?.recipe_image || null,
+        items: [],
+      });
+    }
+
+    recipeSectionsMap.get(recipeKey).items.push(item);
+  });
+
+  const recipeSections = Array.from(recipeSectionsMap.values());
+
   return (
     <>
-      <Navbar user={user} setUser={setUser} cartRefreshTrigger={cartRefreshTrigger} />
+      <Navbar
+        user={user}
+        setUser={setUser}
+        cartRefreshTrigger={cartRefreshTrigger}
+      />
 
       <div className="min-h-screen bg-gray-50">
-        <div className="max-w-4xl mx-auto px-4 py-10">
-          {/* Page Header */}
+        <div className="max-w-6xl mx-auto px-4 py-10">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900">Your Cart</h1>
             {!loading && activeItems.length > 0 && (
@@ -399,14 +503,12 @@ export default function CartPage({ user, setUser }) {
             )}
           </div>
 
-          {/* Loading */}
           {loading ? (
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <div className="w-10 h-10 border-4 border-orange-500 border-t-transparent rounded-full animate-spin" />
               <p className="text-gray-400">Loading your cart...</p>
             </div>
           ) : !hasAnyItems ? (
-            /* Empty Cart */
             <div className="flex flex-col items-center justify-center py-32 gap-4">
               <div className="w-24 h-24 bg-orange-50 rounded-full flex items-center justify-center">
                 <svg
@@ -439,20 +541,53 @@ export default function CartPage({ user, setUser }) {
               </button>
             </div>
           ) : (
-            /* Cart Content */
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-              {/* Left: Items */}
               <div className="lg:col-span-2 space-y-4">
-                {/* Active items */}
-                {activeItems.length > 0 && (
-                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
-                    <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
-                      <h2 className="font-semibold text-gray-700 text-sm uppercase tracking-wide">
-                        Items
-                      </h2>
+                {recipeSections.map((section) => (
+                  <div
+                    key={section.recipe_id || section.recipe_name}
+                    className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
+                  >
+                    <div className="p-4 border-b border-gray-100 bg-gray-50">
+                      <div className="flex items-start gap-4">
+                        <div className="w-28 h-28 rounded-lg overflow-hidden bg-gray-100 shrink-0">
+                          {section.recipe_image ? (
+                            <img
+                              src={`http://localhost:8000${section.recipe_image}`}
+                              alt={section.recipe_name}
+                              className="w-full h-full object-cover"
+                            />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center text-xs text-gray-400">
+                              No image
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex-1 flex items-start justify-between gap-4">
+                          <h2 className="text-3xl font-bold text-gray-900">
+                            {section.recipe_name}
+                          </h2>
+
+                          <button
+                            onClick={() => {
+                              setRecipeRemoveError("");
+                              setRecipeToRemove({
+                                recipe_id: section.recipe_id,
+                                recipe_name: section.recipe_name,
+                              });
+                            }}
+                            className="text-pink-500 hover:text-pink-600 text-3xl leading-none font-bold"
+                            title="Remove this recipe"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      </div>
                     </div>
+
                     <div className="p-4 space-y-3">
-                      {activeItems.map((item) => (
+                      {section.items.map((item) => (
                         <CartItemRow
                           key={item.cart_item_id}
                           item={{ ...item, is_active: true }}
@@ -464,9 +599,39 @@ export default function CartPage({ user, setUser }) {
                       ))}
                     </div>
                   </div>
+                ))}
+
+                {sharedItemsWithRecipes.length > 0 && (
+                  <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
+                      <h2 className="text-2xl font-bold text-gray-900">
+                        Shared Ingredients
+                      </h2>
+                    </div>
+
+                    <div className="p-4 space-y-3">
+                      {sharedItemsWithRecipes.map((item) => (
+                        <div key={item.cart_item_id}>
+                          <CartItemRow
+                            item={{ ...item, is_active: true }}
+                            onIncrease={handleIncrease}
+                            onDecrease={handleDecrease}
+                            onRemove={handleRemove}
+                            onSwitch={setSwitchingItem}
+                            customDecrease={handleSharedDecrease}
+                          />
+                          <p className="text-xs text-gray-500 italic mt-2 ml-2">
+                            Shared between:{" "}
+                            {(item.linked_recipes || [])
+                              .map((r) => r.recipe_name)
+                              .join(", ")}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
                 )}
 
-                {/* Removed / inactive items */}
                 {inactiveItems.length > 0 && (
                   <div className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
                     <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
@@ -490,7 +655,6 @@ export default function CartPage({ user, setUser }) {
                 )}
               </div>
 
-              {/* Right: Summary */}
               <div className="lg:col-span-1">
                 <div className="bg-white rounded-2xl shadow-sm border border-gray-100 sticky top-24">
                   <div className="px-4 py-3 border-b border-gray-100 bg-gray-50">
@@ -500,28 +664,29 @@ export default function CartPage({ user, setUser }) {
                   </div>
 
                   <div className="p-4 space-y-3">
-                    {/* Item breakdown */}
-                    {activeItems.map((item) => (
+                    {purchasableActiveItems.map((item) => (
                       <div
                         key={item.cart_item_id}
                         className="flex justify-between text-sm text-gray-600"
                       >
                         <span className="truncate max-w-[60%]">
                           {item.ingredient_name}{" "}
-                          <span className="text-gray-400">×{item.quantity}</span>
+                          <span className="text-gray-400">
+                            ×{item.quantity}
+                          </span>
                         </span>
                         <span className="font-medium shrink-0">
-                          Rs. {(item.price * item.quantity).toFixed(2)}
+                          Rs. {(Number(item.price) * Number(item.quantity)).toFixed(2)}
                         </span>
                       </div>
                     ))}
 
-                    {activeItems.length > 0 && (
+                    {purchasableActiveItems.length > 0 && (
                       <div className="border-t pt-3 mt-3">
                         <div className="flex justify-between font-semibold text-gray-800">
                           <span>Total</span>
                           <span className="text-orange-600 text-lg">
-                            Rs. {totalPrice.toFixed(2)}
+                            Rs. {Number(totalPrice).toFixed(2)}
                           </span>
                         </div>
                       </div>
@@ -534,7 +699,7 @@ export default function CartPage({ user, setUser }) {
                       Empty Cart
                     </button>
 
-                    {activeItems.length === 0 && (
+                    {purchasableActiveItems.length === 0 && (
                       <p className="text-gray-400 text-sm text-center py-4">
                         No active items in cart
                       </p>
@@ -542,9 +707,9 @@ export default function CartPage({ user, setUser }) {
 
                     <button
                       onClick={() => navigate("/checkout")}
-                      disabled={activeItems.length === 0}
+                      disabled={purchasableActiveItems.length === 0}
                       className={`w-full mt-2 py-3 rounded-xl font-semibold text-white transition ${
-                        activeItems.length === 0
+                        purchasableActiveItems.length === 0
                           ? "bg-gray-200 cursor-not-allowed text-gray-400"
                           : "bg-orange-500 hover:bg-orange-600"
                       }`}
@@ -566,13 +731,53 @@ export default function CartPage({ user, setUser }) {
         </div>
       </div>
 
-      {/* Switch Modal */}
       {switchingItem && (
         <SwitchModal
           item={switchingItem}
           onClose={() => setSwitchingItem(null)}
           onSwitch={handleSwitch}
         />
+      )}
+
+      {recipeToRemove && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm">
+          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-md mx-4 p-6">
+            <h3 className="text-xl font-semibold text-gray-800 mb-3">
+              Remove Recipe
+            </h3>
+
+            <p className="text-gray-600 mb-6">
+              Do you want to remove the ingredients for this recipe?
+            </p>
+
+            {recipeRemoveError && (
+              <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+                {recipeRemoveError}
+              </div>
+            )}
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => {
+                  setRecipeToRemove(null);
+                  setRecipeRemoveError("");
+                }}
+                className="px-5 py-2 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800"
+                disabled={removingRecipe}
+              >
+                No
+              </button>
+
+              <button
+                onClick={handleRemoveRecipe}
+                className="px-5 py-2 rounded-lg bg-red-500 hover:bg-red-600 text-white"
+                disabled={removingRecipe}
+              >
+                {removingRecipe ? "Removing..." : "Yes"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
 
       <Footer />

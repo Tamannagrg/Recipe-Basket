@@ -142,10 +142,10 @@ export default function Checkout({ user, setUser }) {
   //Cash on Delivery flow
   const handlePlaceOrder = async () => {
     if (!validateForm()) return;
-
+  
     try {
       setSubmitting(true);
-
+  
       const payload = {
         user_id: user.user_id,
         full_name: formData.full_name,
@@ -156,9 +156,12 @@ export default function Checkout({ user, setUser }) {
         delivery_note: formData.delivery_note,
         payment_method: "COD",
       };
-
+  
       const res = await axios.post("http://localhost:8000/api/orders", payload);
-
+  
+      setCartItems([]);
+      setExcludedItems([]);
+  
       navigate("/order-success", {
         state: {
           order_id: res.data.order_id,

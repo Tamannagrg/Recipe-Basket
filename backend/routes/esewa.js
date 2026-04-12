@@ -76,8 +76,8 @@ router.post("/esewa/initiate", async (req, res) => {
 // GET /api/esewa/success — eSewa redirects here after payment
 router.get("/esewa/success", async (req, res) => {
   try {
-    // eSewa sends base64-encoded JSON in `data` query param
     const encoded = req.query.data;
+
     if (!encoded) {
       return res.redirect(
         `${process.env.CLIENT_URL}/payment-failed?reason=no_data`
@@ -85,32 +85,25 @@ router.get("/esewa/success", async (req, res) => {
     }
 
     const decoded = JSON.parse(Buffer.from(encoded, "base64").toString("utf-8"));
-    console.log("eSewa decoded response:", decoded);
 
-    // 1. Verify signature
     if (!verifySignature(decoded)) {
-      console.error("Signature mismatch");
       return res.redirect(
         `${process.env.CLIENT_URL}/payment-failed?reason=invalid_signature`
       );
     }
 
-    // 2. Check status
     if (decoded.status !== "COMPLETE") {
       return res.redirect(
         `${process.env.CLIENT_URL}/payment-failed?reason=not_complete`
       );
     }
 
-    // 3. Extract order_id from transaction_uuid (format: "orderId-timestamp")
     const order_id = parseInt(decoded.transaction_uuid.split("-")[0]);
 
-    // 4. Verify transaction with eSewa API
     const verifyUrl = `https://rc-epay.esewa.com.np/api/epay/transaction/status/?product_code=${process.env.ESEWA_PRODUCT_CODE}&transaction_uuid=${decoded.transaction_uuid}&total_amount=${decoded.total_amount}`;
 
     const verifyRes = await fetch(verifyUrl);
     const verifyData = await verifyRes.json();
-    console.log("eSewa verify response:", verifyData);
 
     if (verifyData.status !== "COMPLETE") {
       return res.redirect(
@@ -118,14 +111,19 @@ router.get("/esewa/success", async (req, res) => {
       );
     }
 
-    // 5. Update order payment status
-    await pool.query(
-      `UPDATE orders 
-       SET payment_status = 'Paid', 
+    const orderResult = await pool.query(
+      `UPDATE orders
+       SET payment_status = 'Paid',
            esewa_transaction_code = $1
-       WHERE order_id = $2`,
+       WHERE order_id = $2
+       RETURNING cart_id`,
       [decoded.transaction_code, order_id]
     );
+
+    if (orderResult.rows.length > 0) {
+      const cart_id = orderResult.rows[0].cart_id;
+      await pool.query(`DELETE FROM cart_items WHERE cart_id = $1`, [cart_id]);
+    }
 
     return res.redirect(
       `${process.env.CLIENT_URL}/payment-success?order_id=${order_id}`

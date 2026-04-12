@@ -31,9 +31,8 @@ router.post("/orders", async (req, res) => {
 
     await client.query("BEGIN");
 
-    // 1. Get cart
     const cartResult = await client.query(
-      "SELECT * FROM cart WHERE user_id = $1",
+      `SELECT * FROM cart WHERE user_id = $1`,
       [user_id]
     );
 
@@ -44,33 +43,39 @@ router.post("/orders", async (req, res) => {
 
     const cart_id = cartResult.rows[0].cart_id;
 
-    // 2. Get active cart items
     const cartItemsQuery = await client.query(
-      `SELECT ci.cart_item_id,
-              ci.quantity,
-              ci.is_active,
-              p.product_id,
-              p.weight,
-              p.price,
-              i.ingredient_id,
-              i.ingredient_name,
-              b.brand_name,
-              COALESCE(SUM(pu.quantity), 0) AS stock
+      `SELECT
+          ci.cart_item_id,
+          ci.quantity,
+          ci.is_active,
+          p.product_id,
+          p.weight,
+          p.price,
+          i.ingredient_id,
+          i.ingredient_name,
+          b.brand_name,
+          GREATEST(
+            COALESCE(pu.total_purchased, 0) - COALESCE(oi.total_ordered, 0),
+            0
+          ) AS stock
        FROM cart_items ci
        LEFT JOIN products p ON ci.product_id = p.product_id
        LEFT JOIN ingredients i ON ci.ingredient_id = i.ingredient_id
        LEFT JOIN brands b ON p.brand_id = b.brand_id
-       LEFT JOIN purchases pu ON p.product_id = pu.product_id
+       LEFT JOIN (
+         SELECT product_id, SUM(quantity) AS total_purchased
+         FROM purchases
+         GROUP BY product_id
+       ) pu ON p.product_id = pu.product_id
+       LEFT JOIN (
+         SELECT oi.product_id, SUM(oi.quantity) AS total_ordered
+         FROM order_items oi
+         JOIN orders o ON o.order_id = oi.order_id
+         WHERE o.order_status IN ('Confirmed', 'Preparing', 'Out for Delivery', 'Delivered')
+         GROUP BY oi.product_id
+       ) oi ON p.product_id = oi.product_id
        WHERE ci.cart_id = $1 AND ci.is_active = TRUE AND ci.quantity > 0
-       GROUP BY ci.cart_item_id,
-                ci.quantity,
-                ci.is_active,
-                p.product_id,
-                p.weight,
-                p.price,
-                i.ingredient_id,
-                i.ingredient_name,
-                b.brand_name`,
+       ORDER BY ci.cart_item_id`,
       [cart_id]
     );
 
@@ -81,7 +86,6 @@ router.post("/orders", async (req, res) => {
       return res.status(400).json({ error: "Your cart is empty" });
     }
 
-    // 3. Keep only in-stock items
     const availableItems = cartItems.filter((item) => {
       const stock = parseInt(item.stock, 10);
       return stock > 0 && item.quantity <= stock;
@@ -99,7 +103,6 @@ router.post("/orders", async (req, res) => {
       });
     }
 
-    // 4. Calculate totals only from available items
     const subtotal = availableItems.reduce(
       (sum, item) => sum + Number(item.price) * Number(item.quantity),
       0
@@ -108,11 +111,10 @@ router.post("/orders", async (req, res) => {
     const delivery_charge = 100;
     const total_amount = subtotal + delivery_charge;
 
-    // 5. Set initial statuses
-    const initialPaymentStatus = "Pending";
+    const initialPaymentStatus =
+      payment_method === "COD" ? "Pending" : "Pending";
     const initialOrderStatus = "Placed";
 
-    // 6. Insert order
     const orderResult = await client.query(
       `INSERT INTO orders
       (
@@ -154,7 +156,6 @@ router.post("/orders", async (req, res) => {
 
     const order = orderResult.rows[0];
 
-    // 7. Insert only available order items
     for (const item of availableItems) {
       await client.query(
         `INSERT INTO order_items
@@ -182,11 +183,8 @@ router.post("/orders", async (req, res) => {
       );
     }
 
-    // 8. Remove only purchased items from cart
-    for (const item of availableItems) {
-      await client.query(`DELETE FROM cart_items WHERE cart_item_id = $1`, [
-        item.cart_item_id,
-      ]);
+    if (payment_method === "COD") {
+      await client.query(`DELETE FROM cart_items WHERE cart_id = $1`, [cart_id]);
     }
 
     await client.query("COMMIT");
