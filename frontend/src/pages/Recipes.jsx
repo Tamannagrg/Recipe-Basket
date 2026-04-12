@@ -69,7 +69,10 @@ export default function Recipes({ user, setUser }) {
           {recipes && recipes.length > 0 ? (
             filteredRecipes.map((recipe) => (
               <div key={recipe.id} className="recipe-card">
-                <img src={recipe.image} alt={recipe.name} />
+                <img
+                  src={recipe.image ? `http://localhost:8000${recipe.image}` : "/placeholder.png"}
+                  alt={recipe.name}
+                />
                 <h3>{recipe.name}</h3>
                 <button
                   onClick={() => navigate(`/recipes/${recipe.id}`)}

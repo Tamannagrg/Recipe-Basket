@@ -159,8 +159,8 @@ export default function RecipeDetails({ user, setUser }) {
       <div className="max-w-6xl mx-auto p-8">
         {/* IMAGE */}
         <img
-          src={recipe.image}
-          alt={recipe.recipe_name}
+          src={recipe.image ? `http://localhost:8000${recipe.image}` : "/placeholder.png"}
+          alt={recipe.name}
           className="w-full h-100 object-cover rounded-lg"
         />
 

@@ -9,7 +9,6 @@ export default function AddRecipe() {
   const [formData, setFormData] = useState({
     recipe_name: "",
     description: "",
-    image: "",
     cooking_time: "",
     base_servings: "",
     author_name: "",
@@ -26,6 +25,7 @@ export default function AddRecipe() {
     steps: [{ instruction: "" }],
   });
 
+  const [imageFile, setImageFile] = useState(null);
   const [categories, setCategories] = useState([]);
   const [ingredientsList, setIngredientsList] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -80,7 +80,7 @@ export default function AddRecipe() {
 
       if (selectedIngredient) {
         updatedIngredients[index].ingredient_name = selectedIngredient.ingredient_name;
-        updatedIngredients[index].unit = selectedIngredient.unit || "";
+        updatedIngredients[index].unit = selectedIngredient.default_unit || "";
         updatedIngredients[index].isNew = false;
       } else if (value === "new") {
         updatedIngredients[index].ingredient_id = "";
@@ -149,19 +149,40 @@ export default function AddRecipe() {
     try {
       setLoading(true);
 
-      const payload = {
-        ...formData,
-        categories: formData.categories,
-        ingredients: formData.ingredients.map((item) => ({
-          ingredient_id: item.isNew ? null : item.ingredient_id || null,
-          ingredient_name: item.isNew ? item.ingredient_name : null,
-          quantity: item.quantity,
-          unit: item.unit,
-        })),
-        steps: formData.steps.filter((step) => step.instruction.trim() !== ""),
-      };
+      const submitData = new FormData();
+      submitData.append("recipe_name", formData.recipe_name);
+      submitData.append("description", formData.description);
+      submitData.append("cooking_time", formData.cooking_time);
+      submitData.append("base_servings", formData.base_servings);
+      submitData.append("author_name", formData.author_name);
+      submitData.append("categories", JSON.stringify(formData.categories));
+      submitData.append(
+        "ingredients",
+        JSON.stringify(
+          formData.ingredients.map((item) => ({
+            ingredient_id: item.isNew ? null : item.ingredient_id || null,
+            ingredient_name: item.isNew ? item.ingredient_name : null,
+            quantity: item.quantity,
+            unit: item.unit,
+          }))
+        )
+      );
+      submitData.append(
+        "steps",
+        JSON.stringify(
+          formData.steps.filter((step) => step.instruction.trim() !== "")
+        )
+      );
 
-      await axios.post("http://localhost:8000/api/admin/recipes", payload);
+      if (imageFile) {
+        submitData.append("image", imageFile);
+      }
+
+      await axios.post("http://localhost:8000/api/admin/recipes", submitData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       alert("Recipe added successfully");
       navigate("/admin/recipes");
@@ -231,15 +252,16 @@ export default function AddRecipe() {
               required
             />
 
-            <input
-              type="text"
-              name="image"
-              placeholder="Image Path"
-              value={formData.image}
-              onChange={handleBasicChange}
-              className="border rounded-lg px-4 py-2 md:col-span-2"
-              required
-            />
+            <div className="md:col-span-2">
+              <label className="block mb-2 font-medium">Recipe Image</label>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={(e) => setImageFile(e.target.files[0])}
+                className="border rounded-lg px-4 py-2 w-full"
+                required
+              />
+            </div>
 
             <textarea
               name="description"

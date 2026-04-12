@@ -23,6 +23,8 @@ export default function EditRecipe() {
   const [ingredientsList, setIngredientsList] = useState([]);
   const [pageLoading, setPageLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [showImageUpload, setShowImageUpload] = useState(false);
+  const [newImageFile, setNewImageFile] = useState(null);
 
   useEffect(() => {
     fetchAllData();
@@ -103,7 +105,7 @@ export default function EditRecipe() {
 
       if (selectedIngredient) {
         updatedIngredients[index].ingredient_name = selectedIngredient.ingredient_name;
-        updatedIngredients[index].unit = selectedIngredient.unit || "";
+        updatedIngredients[index].unit = selectedIngredient.default_unit || "";
         updatedIngredients[index].isNew = false;
       } else if (value === "new") {
         updatedIngredients[index].ingredient_id = "";
@@ -172,19 +174,40 @@ export default function EditRecipe() {
     try {
       setSaving(true);
 
-      const payload = {
-        ...formData,
-        categories: formData.categories,
-        ingredients: formData.ingredients.map((item) => ({
-          ingredient_id: item.isNew ? null : item.ingredient_id || null,
-          ingredient_name: item.isNew ? item.ingredient_name : null,
-          quantity: item.quantity,
-          unit: item.unit,
-        })),
-        steps: formData.steps.filter((step) => step.instruction.trim() !== ""),
-      };
+      const submitData = new FormData();
+      submitData.append("recipe_name", formData.recipe_name);
+      submitData.append("description", formData.description);
+      submitData.append("cooking_time", formData.cooking_time);
+      submitData.append("base_servings", formData.base_servings);
+      submitData.append("author_name", formData.author_name);
+      submitData.append("categories", JSON.stringify(formData.categories));
+      submitData.append(
+        "ingredients",
+        JSON.stringify(
+          formData.ingredients.map((item) => ({
+            ingredient_id: item.isNew ? null : item.ingredient_id || null,
+            ingredient_name: item.isNew ? item.ingredient_name : null,
+            quantity: item.quantity,
+            unit: item.unit,
+          }))
+        )
+      );
+      submitData.append(
+        "steps",
+        JSON.stringify(
+          formData.steps.filter((step) => step.instruction.trim() !== "")
+        )
+      );
 
-      await axios.put(`http://localhost:8000/api/admin/recipes/${id}`, payload);
+      if (newImageFile) {
+        submitData.append("image", newImageFile);
+      }
+
+      await axios.put(`http://localhost:8000/api/admin/recipes/${id}`, submitData, {
+        headers: {
+          "Content-Type": "multipart/form-data",
+        },
+      });
 
       alert("Recipe updated successfully");
       navigate("/admin/recipes");
@@ -213,7 +236,6 @@ export default function EditRecipe() {
         <h1 className="text-2xl font-bold mb-6">Edit Recipe</h1>
 
         <form onSubmit={handleSubmit} className="space-y-8">
-          {/* Basic Info */}
           <div className="bg-white rounded-xl shadow p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
             <input
               type="text"
@@ -255,15 +277,46 @@ export default function EditRecipe() {
               required
             />
 
-            <input
-              type="text"
-              name="image"
-              placeholder="Image Path"
-              value={formData.image}
-              onChange={handleBasicChange}
-              className="border rounded-lg px-4 py-2 md:col-span-2"
-              required
-            />
+            <div className="md:col-span-2">
+              <label className="block mb-2 font-medium">Recipe Image</label>
+
+              {formData.image && (
+                <img
+                  src={`http://localhost:8000${formData.image}`}
+                  alt={formData.recipe_name}
+                  className="w-40 h-32 object-cover rounded-lg border mb-3"
+                />
+              )}
+
+              {!showImageUpload ? (
+                <button
+                  type="button"
+                  onClick={() => setShowImageUpload(true)}
+                  className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg"
+                >
+                  Change Image
+                </button>
+              ) : (
+                <div className="space-y-3">
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={(e) => setNewImageFile(e.target.files[0])}
+                    className="border rounded-lg px-4 py-2 w-full"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowImageUpload(false);
+                      setNewImageFile(null);
+                    }}
+                    className="bg-gray-300 text-gray-800 px-4 py-2 rounded-lg"
+                  >
+                    Cancel Image Change
+                  </button>
+                </div>
+              )}
+            </div>
 
             <textarea
               name="description"
@@ -275,7 +328,6 @@ export default function EditRecipe() {
             />
           </div>
 
-          {/* Categories */}
           <div className="bg-white rounded-xl shadow p-6">
             <h2 className="text-lg font-semibold mb-4">Categories</h2>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -292,7 +344,6 @@ export default function EditRecipe() {
             </div>
           </div>
 
-          {/* Ingredients */}
           <div className="bg-white rounded-xl shadow p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-semibold">Ingredients</h2>
@@ -370,7 +421,6 @@ export default function EditRecipe() {
             </div>
           </div>
 
-          {/* Steps */}
           <div className="bg-white rounded-xl shadow p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-semibold">Recipe Steps</h2>
@@ -407,7 +457,6 @@ export default function EditRecipe() {
             </div>
           </div>
 
-          {/* Buttons */}
           <div className="flex gap-3">
             <button
               type="submit"

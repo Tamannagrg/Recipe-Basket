@@ -1,7 +1,27 @@
 import express from "express";
 import pool from "../config/db.js";
+import multer from "multer";
+import fs from "fs";
 
 const router = express.Router();
+
+const uploadPath = "uploads/recipes";
+
+if (!fs.existsSync(uploadPath)) {
+  fs.mkdirSync(uploadPath, { recursive: true });
+}
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, uploadPath);
+  },
+  filename: function (req, file, cb) {
+    const uniqueName = Date.now() + "-" + file.originalname.replace(/\s+/g, "-");
+    cb(null, uniqueName);
+  },
+});
+
+const upload = multer({ storage });
 
 router.get("/recipes", async (req, res) => {
   try {
@@ -99,14 +119,13 @@ router.get("/recipes/:id", async (req, res) => {
   }
 });
 
-router.post("/recipes", async (req, res) => {
+router.post("/recipes", upload.single("image"), async (req, res) => {
   const client = await pool.connect();
 
   try {
     const {
       recipe_name,
       description,
-      image,
       cooking_time,
       base_servings,
       author_name,
@@ -114,6 +133,12 @@ router.post("/recipes", async (req, res) => {
       ingredients,
       steps
     } = req.body;
+
+    const parsedCategories = JSON.parse(categories || "[]");
+    const parsedIngredients = JSON.parse(ingredients || "[]");
+    const parsedSteps = JSON.parse(steps || "[]");
+
+    const image = req.file ? `/uploads/recipes/${req.file.filename}` : null;
 
     await client.query("BEGIN");
 
@@ -127,7 +152,7 @@ router.post("/recipes", async (req, res) => {
 
     const recipeId = insertedRecipe.rows[0].recipe_id;
 
-    for (const categoryId of categories || []) {
+    for (const categoryId of parsedCategories) {
       await client.query(
         `INSERT INTO recipe_categories (recipe_id, category_id)
          VALUES ($1, $2)`,
@@ -135,7 +160,7 @@ router.post("/recipes", async (req, res) => {
       );
     }
 
-    for (const item of ingredients || []) {
+    for (const item of parsedIngredients) {
       let ingredientId = item.ingredient_id;
 
       if (!ingredientId && item.ingredient_name) {
@@ -167,11 +192,11 @@ router.post("/recipes", async (req, res) => {
       );
     }
 
-    for (let i = 0; i < (steps || []).length; i++) {
+    for (let i = 0; i < parsedSteps.length; i++) {
       await client.query(
         `INSERT INTO recipe_steps (recipe_id, step_number, instruction)
          VALUES ($1, $2, $3)`,
-        [recipeId, i + 1, steps[i].instruction]
+        [recipeId, i + 1, parsedSteps[i].instruction]
       );
     }
 
@@ -190,7 +215,7 @@ router.post("/recipes", async (req, res) => {
   }
 });
 
-router.put("/recipes/:id", async (req, res) => {
+router.put("/recipes/:id", upload.single("image"), async (req, res) => {
   const recipeId = Number(req.params.id);
   const client = await pool.connect();
 
@@ -198,7 +223,6 @@ router.put("/recipes/:id", async (req, res) => {
     const {
       recipe_name,
       description,
-      image,
       cooking_time,
       base_servings,
       author_name,
@@ -206,6 +230,23 @@ router.put("/recipes/:id", async (req, res) => {
       ingredients,
       steps
     } = req.body;
+
+    const parsedCategories = JSON.parse(categories || "[]");
+    const parsedIngredients = JSON.parse(ingredients || "[]");
+    const parsedSteps = JSON.parse(steps || "[]");
+
+    const existingRecipe = await client.query(
+      `SELECT image FROM recipes WHERE recipe_id = $1`,
+      [recipeId]
+    );
+
+    if (existingRecipe.rows.length === 0) {
+      return res.status(404).json({ error: "Recipe not found" });
+    }
+
+    const image = req.file
+      ? `/uploads/recipes/${req.file.filename}`
+      : existingRecipe.rows[0].image;
 
     await client.query("BEGIN");
 
@@ -226,7 +267,7 @@ router.put("/recipes/:id", async (req, res) => {
     await client.query(`DELETE FROM recipe_ingredients WHERE recipe_id = $1`, [recipeId]);
     await client.query(`DELETE FROM recipe_steps WHERE recipe_id = $1`, [recipeId]);
 
-    for (const categoryId of categories || []) {
+    for (const categoryId of parsedCategories) {
       await client.query(
         `INSERT INTO recipe_categories (recipe_id, category_id)
          VALUES ($1, $2)`,
@@ -234,7 +275,7 @@ router.put("/recipes/:id", async (req, res) => {
       );
     }
 
-    for (const item of ingredients || []) {
+    for (const item of parsedIngredients) {
       let ingredientId = item.ingredient_id;
 
       if (!ingredientId && item.ingredient_name) {
@@ -250,7 +291,7 @@ router.put("/recipes/:id", async (req, res) => {
           ingredientId = existingIngredient.rows[0].ingredient_id;
         } else {
           const insertedIngredient = await client.query(
-            `INSERT INTO ingredients (ingredient_name, unit)
+            `INSERT INTO ingredients (ingredient_name, default_unit)
              VALUES ($1, $2)
              RETURNING ingredient_id`,
             [item.ingredient_name.trim(), item.unit || null]
@@ -266,11 +307,11 @@ router.put("/recipes/:id", async (req, res) => {
       );
     }
 
-    for (let i = 0; i < (steps || []).length; i++) {
+    for (let i = 0; i < parsedSteps.length; i++) {
       await client.query(
         `INSERT INTO recipe_steps (recipe_id, step_number, instruction)
          VALUES ($1, $2, $3)`,
-        [recipeId, i + 1, steps[i].instruction]
+        [recipeId, i + 1, parsedSteps[i].instruction]
       );
     }
 

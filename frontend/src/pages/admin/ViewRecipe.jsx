@@ -123,8 +123,16 @@ export default function ViewRecipe() {
             </div>
 
             <div className="md:col-span-2">
-              <p className="text-sm text-gray-500">Image Path</p>
-              <p className="font-medium break-all">{recipe.image}</p>
+              <label className="block text-gray-500 mb-2">Recipe Image</label>
+              {recipe.image ? (
+                <img
+                  src={`http://localhost:8000${recipe.image}`}
+                  alt={recipe.recipe_name}
+                  className="w-64 h-44 object-cover rounded-lg border"
+                />
+              ) : (
+                <p className="text-gray-400">No image</p>
+              )}
             </div>
 
             <div className="md:col-span-2">
