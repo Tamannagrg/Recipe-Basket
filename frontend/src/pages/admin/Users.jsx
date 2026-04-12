@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
+import { FaUserCircle } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
 export default function Users() {
@@ -31,16 +32,16 @@ export default function Users() {
   const searchUsers = async () => {
     try {
       const trimmedSearch = search.trim();
-  
+
       if (!trimmedSearch) {
         fetchUsers();
         return;
       }
-  
+
       const res = await axios.get(
         `http://localhost:8000/api/admin/users/search?query=${encodeURIComponent(trimmedSearch)}`
       );
-  
+
       setUsers(res.data);
     } catch (err) {
       console.error("Search error:", err);
@@ -73,12 +74,6 @@ export default function Users() {
     }
   };
 
-  const handleKeyDown = (e) => {
-    if (e.key === "Enter") {
-      searchUsers();
-    }
-  };
-
   return (
     <div className="min-h-screen">
       <Sidebar />
@@ -88,28 +83,26 @@ export default function Users() {
           <h1 className="text-2xl font-bold text-gray-800">Users Management</h1>
         </div>
 
-        {/* Search */}
         <div className="flex flex-wrap gap-3 mb-6">
-        <input
-          type="text"
-          placeholder="Search users..."
-          className="border p-2 rounded w-64"
-          value={search}
-          onChange={(e) => {
-            const value = e.target.value;
-            setSearch(value);
+          <input
+            type="text"
+            placeholder="Search users..."
+            className="border p-2 rounded w-64"
+            value={search}
+            onChange={(e) => {
+              const value = e.target.value;
+              setSearch(value);
 
-            // 👉 if input becomes empty → auto load all users
-            if (value.trim() === "") {
-              fetchUsers();
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") {
-              searchUsers();
-            }
-          }}
-        />
+              if (value.trim() === "") {
+                fetchUsers();
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                searchUsers();
+              }
+            }}
+          />
 
           <button
             onClick={searchUsers}
@@ -119,14 +112,12 @@ export default function Users() {
           </button>
         </div>
 
-        {/* Error */}
         {error && (
           <div className="mb-4 rounded-lg bg-red-100 text-red-700 px-4 py-3">
             {error}
           </div>
         )}
 
-        {/* Table */}
         <div className="bg-white shadow-md rounded-xl overflow-hidden">
           <table className="w-full">
             <thead className="bg-orange-100 text-gray-700">
@@ -162,8 +153,29 @@ export default function Users() {
                       className="border-t hover:bg-orange-50 transition"
                     >
                       <td className="p-4">{user.user_id}</td>
-                      <td className="p-4">{user.full_name}</td>
+
+                      <td className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div className="w-10 h-10 rounded-full overflow-hidden bg-orange-100 flex items-center justify-center border border-orange-200">
+                            {user.profile_image ? (
+                              <img
+                                src={`http://localhost:8000${user.profile_image}`}
+                                alt={user.full_name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              <FaUserCircle className="text-2xl text-orange-300" />
+                            )}
+                          </div>
+
+                          <span className="font-medium text-gray-800">
+                            {user.full_name}
+                          </span>
+                        </div>
+                      </td>
+
                       <td className="p-4">{user.email}</td>
+
                       <td className="p-4">
                         <span
                           className={`px-3 py-1 rounded-full text-sm font-medium ${
@@ -175,6 +187,7 @@ export default function Users() {
                           {currentStatus === "active" ? "Active" : "Inactive"}
                         </span>
                       </td>
+
                       <td className="p-4 text-center">
                         <button
                           onClick={() => toggleStatus(user)}

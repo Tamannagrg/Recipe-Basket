@@ -3,12 +3,11 @@ import pool from "../config/db.js";
 
 const router = express.Router();
 
-
 // Get all customer users
 router.get("/users", async (req, res) => {
   try {
     const users = await pool.query(
-      `SELECT user_id, full_name, email, role, status
+      `SELECT user_id, full_name, email, role, status, profile_image
        FROM users
        WHERE role = 'customer'
        ORDER BY user_id ASC`
@@ -21,14 +20,13 @@ router.get("/users", async (req, res) => {
   }
 });
 
-
 // Search customer users
 router.get("/users/search", async (req, res) => {
   const { query = "" } = req.query;
 
   try {
     const users = await pool.query(
-      `SELECT user_id, full_name, email, role, status
+      `SELECT user_id, full_name, email, role, status, profile_image
        FROM users
        WHERE role = 'customer'
        AND (
@@ -45,7 +43,6 @@ router.get("/users/search", async (req, res) => {
     res.status(500).json({ message: "Server error while searching users" });
   }
 });
-
 
 // Update user status
 router.put("/users/:id/status", async (req, res) => {
@@ -68,7 +65,7 @@ router.put("/users/:id/status", async (req, res) => {
        SET status = $1
        WHERE user_id = $2
        AND role = 'customer'
-       RETURNING user_id, full_name, email, role, status`,
+       RETURNING user_id, full_name, email, role, status, profile_image`,
       [normalizedStatus, id]
     );
 
