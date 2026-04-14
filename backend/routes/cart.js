@@ -47,9 +47,9 @@ router.post("/cart", async (req, res) => {
 router.post("/cart/add", async (req, res) => {
   const { cart_id, product_id, ingredient_id, recipe_id } = req.body;
 
-  if (!cart_id || !product_id || !ingredient_id || !recipe_id) {
+  if (!cart_id || !product_id || !ingredient_id) {
     return res.status(400).json({
-      error: "cart_id, product_id, ingredient_id and recipe_id are required",
+      error: "cart_id, product_id and ingredient_idare required",
     });
   }
 
@@ -94,12 +94,14 @@ router.post("/cart/add", async (req, res) => {
     }
 
     // Link cart item to recipe if not already linked
-    await client.query(
-      `INSERT INTO cart_item_recipes (cart_item_id, recipe_id)
-       VALUES ($1, $2)
-       ON CONFLICT DO NOTHING`,
-      [cartItemId, recipe_id]
-    );
+    if (recipe_id) {
+      await client.query(
+        `INSERT INTO cart_item_recipes (cart_item_id, recipe_id)
+         VALUES ($1, $2)
+         ON CONFLICT DO NOTHING`,
+        [cartItemId, recipe_id]
+      );
+    }
 
     await client.query("COMMIT");
 

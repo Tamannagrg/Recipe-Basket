@@ -4,6 +4,8 @@ import axios from "axios";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
+import { getGuestCart, updateGuestCartItems, calculateGuestCartTotal, } from "../utils/guestCart";
+
 // Switch Modal
 function SwitchModal({ item, onClose, onSwitch }) {
   const [options, setOptions] = useState([]);
@@ -107,7 +109,7 @@ function CartItemRow({
     } else {
       onDecrease(item.cart_item_id);
     }
-  };
+  }
 
   return (
     <div
@@ -121,7 +123,13 @@ function CartItemRow({
         <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
           {item.image ? (
             <img
-              src={`http://localhost:8000${item.image}`}
+            src={
+              item.image
+                ? item.image.startsWith("http")
+                  ? item.image
+                  : `http://localhost:8000${item.image}`
+                : "/placeholder.png"
+            } 
               alt={item.ingredient_name}
               className="w-full h-full object-cover"
             />
@@ -150,9 +158,9 @@ function CartItemRow({
       {!isInactive && (
         <div className="text-right shrink-0">
           <p className="font-semibold text-gray-800">
-            Rs. {(Number(item.price) * Number(item.quantity)).toFixed(2)}
+            Rs. {(Number(item.price ?? 0) * Number(item.quantity ?? 0)).toFixed(2)}
           </p>
-          <p className="text-xs text-gray-400">Rs. {item.price} each</p>
+          <p className="text-xs text-gray-400">Rs. {Number(item.price ?? 0).toFixed(2)} each</p>
         </div>
       )}
 
@@ -273,10 +281,18 @@ export default function CartPage({ user, setUser }) {
 
   const handleClearCart = async () => {
     try {
+      if (!user) {
+        updateGuestCartItems([]);
+        setItems([]);
+        setTotalPrice(0);
+        setCartRefreshTrigger((prev) => prev + 1);
+        return;
+      }
+  
       await axios.post("http://localhost:8000/api/cart/clear", {
         cart_id: cartId,
       });
-
+  
       setItems([]);
       setTotalPrice(0);
       setCartRefreshTrigger((prev) => prev + 1);
@@ -287,17 +303,27 @@ export default function CartPage({ user, setUser }) {
 
   const fetchCart = async () => {
     try {
-      const user_id = user?.user_id || 1;
-
+      setLoading(true);
+  
+      // GUEST CART
+      if (!user) {
+        const guestItems = getGuestCart();
+        setCartId(null);
+        setItems(guestItems);
+        setTotalPrice(calculateGuestCartTotal(guestItems));
+        return;
+      }
+  
+      // USER CART
       const cartRes = await axios.post("http://localhost:8000/api/cart", {
-        user_id,
+        user_id: user.user_id,
       });
-
+  
       const cid = Number(cartRes.data.cart_id);
       setCartId(cid);
-
+  
       const res = await axios.get(`http://localhost:8000/api/cart/${cid}`);
-
+  
       setItems(res.data.items || []);
       setTotalPrice(Number(res.data.total_price) || 0);
     } catch (err) {
@@ -313,11 +339,29 @@ export default function CartPage({ user, setUser }) {
 
   const handleIncrease = async (cart_item_id) => {
     try {
+      if (!user) {
+        const updated = items.map((item) =>
+          item.cart_item_id === cart_item_id
+            ? {
+                ...item,
+                quantity: item.quantity + 1,
+                is_active: true,
+              }
+            : item
+        );
+  
+        updateGuestCartItems(updated);
+        setItems(updated);
+        setTotalPrice(calculateGuestCartTotal(updated));
+        setCartRefreshTrigger((prev) => prev + 1);
+        return;
+      }
+  
       await axios.post("http://localhost:8000/api/cart/increase", {
         cart_item_id,
         amount: 1,
       });
-
+  
       setCartRefreshTrigger((prev) => prev + 1);
       fetchCart();
     } catch (err) {
@@ -329,11 +373,31 @@ export default function CartPage({ user, setUser }) {
 
   const handleDecrease = async (cart_item_id) => {
     try {
+      if (!user) {
+        const updated = items.map((item) => {
+          if (item.cart_item_id !== cart_item_id) return item;
+  
+          const newQty = item.quantity - 1;
+  
+          if (newQty <= 0) {
+            return { ...item, quantity: 0, is_active: false };
+          }
+  
+          return { ...item, quantity: newQty };
+        });
+  
+        updateGuestCartItems(updated);
+        setItems(updated);
+        setTotalPrice(calculateGuestCartTotal(updated));
+        setCartRefreshTrigger((prev) => prev - 1);
+        return;
+      }
+  
       await axios.post("http://localhost:8000/api/cart/decrease", {
         cart_item_id,
         amount: 1,
       });
-
+  
       setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
     } catch (err) {
@@ -343,13 +407,27 @@ export default function CartPage({ user, setUser }) {
 
   const handleRemove = async (cart_item_id) => {
     try {
+      if (!user) {
+        const updated = items.map((item) =>
+          item.cart_item_id === cart_item_id
+            ? { ...item, is_active: false, quantity: 0 }
+            : item
+        );
+  
+        updateGuestCartItems(updated);
+        setItems(updated);
+        setTotalPrice(calculateGuestCartTotal(updated));
+        setCartRefreshTrigger((prev) => prev + 1);
+        return;
+      }
+  
       setItems((prevItems) => {
         const updated = prevItems.map((item) =>
           item.cart_item_id === cart_item_id
             ? { ...item, is_active: false, quantity: 0 }
             : item
         );
-
+  
         const newTotal = updated
           .filter(
             (item) =>
@@ -359,13 +437,13 @@ export default function CartPage({ user, setUser }) {
             (sum, item) => sum + Number(item.price) * Number(item.quantity),
             0
           );
-
+  
         setTotalPrice(newTotal);
         return updated;
       });
-
+  
       setCartRefreshTrigger((prev) => prev + 1);
-
+  
       await axios.post("http://localhost:8000/api/cart/remove", {
         cart_item_id,
       });
@@ -376,13 +454,51 @@ export default function CartPage({ user, setUser }) {
 
   const handleSwitch = async (new_product_id) => {
     if (!switchingItem) return;
-
+  
     try {
+      if (!user) {
+        const productRes = await axios.get(
+          `http://localhost:8000/api/products/by-ingredient/${encodeURIComponent(
+            switchingItem.ingredient_name
+          )}`
+        );
+  
+        const newProduct = (productRes.data || []).find(
+          (p) => Number(p.product_id) === Number(new_product_id)
+        );
+  
+        if (!newProduct) return;
+  
+        const stockRes = await axios.get(
+          `http://localhost:8000/api/products/stock/${new_product_id}`
+        );
+  
+        const updated = items.map((item) =>
+          item.cart_item_id === switchingItem.cart_item_id
+            ? {
+                ...item,
+                product_id: newProduct.product_id,
+                brand_name: newProduct.brand_name,
+                weight: newProduct.weight,
+                price: Number(newProduct.price),
+                stock: Number(stockRes.data.stock || 0),
+              }
+            : item
+        );
+  
+        updateGuestCartItems(updated);
+        setItems(updated);
+        setTotalPrice(calculateGuestCartTotal(updated));
+        setSwitchingItem(null);
+        setCartRefreshTrigger((prev) => prev - 1);
+        return;
+      }
+  
       await axios.post("http://localhost:8000/api/cart/switch", {
         cart_item_id: switchingItem.cart_item_id,
         new_product_id,
       });
-
+  
       setSwitchingItem(null);
       setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
@@ -393,11 +509,16 @@ export default function CartPage({ user, setUser }) {
 
   const handleSharedDecrease = async (sharedItem) => {
     try {
+      if (!user) {
+        handleDecrease(sharedItem.cart_item_id);
+        return;
+      }
+  
       await axios.post("http://localhost:8000/api/cart/decrease", {
         cart_item_id: sharedItem.cart_item_id,
         amount: 1,
       });
-
+  
       setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
     } catch (err) {
@@ -706,7 +827,13 @@ export default function CartPage({ user, setUser }) {
                     )}
 
                     <button
-                      onClick={() => navigate("/checkout")}
+                      onClick={() => {
+                        if (!user) {
+                          navigate("/login", { state: { from: "/cart" } });
+                        } else {
+                          navigate("/checkout");
+                        }
+                      }}
                       disabled={purchasableActiveItems.length === 0}
                       className={`w-full mt-2 py-3 rounded-xl font-semibold text-white transition ${
                         purchasableActiveItems.length === 0

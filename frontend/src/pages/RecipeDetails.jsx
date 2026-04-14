@@ -4,6 +4,8 @@ import axios from "axios";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
+import { addGuestCartItem } from "../utils/guestCart";
+
 export default function RecipeDetails({ user, setUser }) {
   const { id } = useParams();
 
@@ -51,10 +53,81 @@ export default function RecipeDetails({ user, setUser }) {
     setAddedToCart(false);
   
     try {
-      const user_id = user?.user_id ?? 1;
+      // GUEST CART FLOW
+      if (!user) {
+        await Promise.allSettled(
+          ingredients.map(async (ing) => {
+            try {
+              const productRes = await axios.get(
+                `http://localhost:8000/api/products/by-ingredient/${encodeURIComponent(
+                  ing.ingredient_name
+                )}`
+              );
   
+              const products = productRes.data || [];
+              if (!products.length) return;
+  
+              let selectedProduct = null;
+  
+              for (const p of products) {
+                const stockRes = await axios.get(
+                  `http://localhost:8000/api/products/stock/${p.product_id}`
+                );
+  
+                if (Number(stockRes.data.stock) > 0) {
+                  selectedProduct = p;
+                  break;
+                }
+              }
+  
+              if (!selectedProduct) {
+                selectedProduct = products[0];
+              }
+  
+              const stockRes = await axios.get(
+                `http://localhost:8000/api/products/stock/${selectedProduct.product_id}`
+              );
+  
+              addGuestCartItem({
+                product_id: Number(selectedProduct.product_id),
+                ingredient_id: Number(ing.ingredient_id),
+                ingredient_name: ing.ingredient_name,
+                brand_name: selectedProduct.brand_name || "",
+                weight: selectedProduct.weight || "",
+                price: Number(selectedProduct.price ?? 0),
+                stock: Number(stockRes.data.stock ?? 0),
+                image: selectedProduct.product_image
+                  ? `http://localhost:8000${selectedProduct.product_image}`
+                  : selectedProduct.image
+                  ? `http://localhost:8000${selectedProduct.image}`
+                  : null,
+                linked_recipes: [
+                  {
+                    recipe_id: Number(id),
+                    recipe_name: recipe.recipe_name,
+                    recipe_image: recipe.image,
+                  },
+                ],
+              });
+            } catch (err) {
+              console.error(
+                "Guest add to cart failed for:",
+                ing.ingredient_name,
+                err.response?.data || err.message
+              );
+            }
+          })
+        );
+  
+        setAddedToCart(true);
+        setCartRefreshTrigger((prev) => prev + 1);
+        setTimeout(() => setAddedToCart(false), 3000);
+        return;
+      }
+  
+      // LOGGED-IN USER FLOW
       const cartRes = await axios.post("http://localhost:8000/api/cart", {
-        user_id,
+        user_id: user.user_id,
       });
   
       const cart_id = cartRes.data.cart_id;
@@ -69,10 +142,7 @@ export default function RecipeDetails({ user, setUser }) {
             );
   
             const products = productRes.data || [];
-  
-            if (!products.length) {
-              return;
-            }
+            if (!products.length) return;
   
             let selectedProduct = null;
   

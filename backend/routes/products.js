@@ -8,7 +8,7 @@ router.get("/products/by-ingredient/:name", async (req, res) => {
   
     try {
       const result = await pool.query(
-        `SELECT p.product_id, p.weight, b.brand_name
+        `SELECT p.product_id, p.weight, p.price, p.image, b.brand_name
          FROM products p
          JOIN ingredients i ON p.ingredient_id = i.ingredient_id
          JOIN brands b ON p.brand_id = b.brand_id

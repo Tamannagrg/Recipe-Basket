@@ -1,34 +1,41 @@
 import { useState, useRef, useEffect } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { FaShoppingCart, FaUser } from "react-icons/fa";
 import logo from "../assets/logo.png";
 import axios from "axios";
+
+import { countGuestCartItems } from "../utils/guestCart";
 
 export default function Navbar({ user, setUser, cartRefreshTrigger }) {
   const [showDropdown, setShowDropdown] = useState(false);
   const navigate = useNavigate();
   const dropdownRef = useRef(null);
 
+  const location = useLocation();
+  const from = location.state?.from || "/";
+
   const [cartCount, setCartCount] = useState(0);
 
   const fetchCartCount = async () => {
     try {
-      const user_id = user?.user_id || 1;
-
-      // Get cart for user
+      if (!user) {
+        setCartCount(countGuestCartItems());
+        return;
+      }
+  
       const cartRes = await axios.post("http://localhost:8000/api/cart", {
-        user_id,
+        user_id: user.user_id,
       });
+  
       const cart_id = cartRes.data.cart_id;
-
       const res = await axios.get(`http://localhost:8000/api/cart/${cart_id}`);
-
-      // Count ONLY active items
-      const count = res.data.items
-        .filter((item) => item.is_active && item.quantity>0).length;
+  
+      const count = res.data.items.filter(
+        (item) => item.is_active && item.quantity > 0
+      ).length;
+  
       setCartCount(count);
     } catch (err) {
-      // Cart might not exist yet — that's fine
       setCartCount(0);
     }
   };
@@ -216,7 +223,7 @@ export default function Navbar({ user, setUser, cartRefreshTrigger }) {
             onClick={(e) => {
               e.stopPropagation();
               if (!user) {
-                navigate("/login");
+                navigate("/login", { state: { from: window.location.pathname } });
               } else {
                 setShowDropdown((prev) => !prev);
               }
