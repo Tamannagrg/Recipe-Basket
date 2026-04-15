@@ -20,9 +20,13 @@ router.get("/dashboard", async (req, res) => {
       recentOrdersResult,
       recentPurchasesResult,
       salesChartResult,
+      expensesChartResult,
       monthlySalesResult,
       topProductsResult,
       topSuppliersResult,
+      orderStatusDistributionResult,
+      paymentMethodDistributionResult,
+      categoryDistributionResult,
     ] = await Promise.all([
       // Total orders
       pool.query(`
@@ -42,14 +46,14 @@ router.get("/dashboard", async (req, res) => {
         FROM suppliers
       `),
 
-      // Total users
+      // Total users = customers only
       pool.query(`
         SELECT COUNT(*)::int AS total_users
         FROM users
+        WHERE LOWER(role) = 'customer'
       `),
 
       // Total revenue
-      // Online paid orders + delivered COD orders
       pool.query(`
         SELECT COALESCE(SUM(total_amount), 0)::float AS revenue
         FROM orders
@@ -57,7 +61,7 @@ router.get("/dashboard", async (req, res) => {
            OR (payment_method = 'COD' AND order_status = 'Delivered')
       `),
 
-      // Total expenses from purchases
+      // Total expenses
       pool.query(`
         SELECT COALESCE(SUM(price * quantity), 0)::float AS expenses
         FROM purchases
@@ -84,7 +88,7 @@ router.get("/dashboard", async (req, res) => {
         WHERE order_status = 'Cancelled'
       `),
 
-      // Paid orders count
+      // Paid orders
       pool.query(`
         SELECT COUNT(*)::int AS paid_orders
         FROM orders
@@ -92,8 +96,7 @@ router.get("/dashboard", async (req, res) => {
            OR (payment_method = 'COD' AND order_status = 'Delivered')
       `),
 
-      // Low stock products
-      // Based on current purchase quantities only
+      // Low stock
       pool.query(`
         SELECT
           p.product_id,
@@ -112,10 +115,9 @@ router.get("/dashboard", async (req, res) => {
         LIMIT 5
       `),
 
-      // Recent orders
+      // Recent orders: only name + statuses + amount
       pool.query(`
         SELECT
-          order_id,
           full_name,
           total_amount,
           order_status,
@@ -146,35 +148,44 @@ router.get("/dashboard", async (req, res) => {
         LIMIT 5
       `),
 
-      // Sales chart for last 7 days
+      // Sales chart: last 7 days revenue
       pool.query(`
         SELECT
-          DATE(created_at) AS sales_date,
+          DATE(created_at) AS chart_date,
           COALESCE(SUM(total_amount), 0)::float AS total_sales
         FROM orders
-        WHERE
-          (
-            payment_status = 'Paid'
-            OR (payment_method = 'COD' AND order_status = 'Delivered')
-          )
+        WHERE (
+          payment_status = 'Paid'
+          OR (payment_method = 'COD' AND order_status = 'Delivered')
+        )
           AND created_at >= CURRENT_DATE - INTERVAL '6 days'
         GROUP BY DATE(created_at)
-        ORDER BY sales_date ASC
+        ORDER BY chart_date ASC
       `),
 
-      // Sales for current month
+      // Expenses chart: last 7 days purchases
+      pool.query(`
+        SELECT
+          DATE(purchase_date) AS chart_date,
+          COALESCE(SUM(price * quantity), 0)::float AS total_expenses
+        FROM purchases
+        WHERE purchase_date >= CURRENT_DATE - INTERVAL '6 days'
+        GROUP BY DATE(purchase_date)
+        ORDER BY chart_date ASC
+      `),
+
+      // This month sales
       pool.query(`
         SELECT COALESCE(SUM(total_amount), 0)::float AS monthly_sales
         FROM orders
-        WHERE
-          (
-            payment_status = 'Paid'
-            OR (payment_method = 'COD' AND order_status = 'Delivered')
-          )
+        WHERE (
+          payment_status = 'Paid'
+          OR (payment_method = 'COD' AND order_status = 'Delivered')
+        )
           AND DATE_TRUNC('month', created_at) = DATE_TRUNC('month', CURRENT_DATE)
       `),
 
-      // Top selling products from order_items
+      // Top selling products
       pool.query(`
         SELECT
           p.product_id,
@@ -183,7 +194,7 @@ router.get("/dashboard", async (req, res) => {
           p.weight,
           p.price,
           COALESCE(SUM(oi.quantity), 0)::int AS total_sold,
-          COALESCE(SUM(oi.quantity * oi.price), 0)::float AS earnings
+          COALESCE(SUM(oi.quantity * p.price), 0)::float AS earnings
         FROM order_items oi
         JOIN products p ON oi.product_id = p.product_id
         JOIN ingredients i ON p.ingredient_id = i.ingredient_id
@@ -195,7 +206,7 @@ router.get("/dashboard", async (req, res) => {
         LIMIT 5
       `),
 
-      // Top suppliers by total purchase amount
+      // Top suppliers
       pool.query(`
         SELECT
           s.supplier_id,
@@ -207,16 +218,54 @@ router.get("/dashboard", async (req, res) => {
         ORDER BY total_amount DESC
         LIMIT 5
       `),
+
+      // Pie chart 1: order status distribution
+      pool.query(`
+        SELECT
+          order_status AS label,
+          COUNT(*)::int AS value
+        FROM orders
+        GROUP BY order_status
+        ORDER BY value DESC
+      `),
+
+      // Pie chart 2: payment method distribution
+      pool.query(`
+        SELECT
+          payment_method AS label,
+          COUNT(*)::int AS value
+        FROM orders
+        GROUP BY payment_method
+        ORDER BY value DESC
+      `),
+
+      // Pie chart 3: recipe category distribution
+      pool.query(`
+        SELECT
+          c.category_name AS label,
+          COUNT(rc.recipe_id)::int AS value
+        FROM categories c
+        LEFT JOIN recipe_categories rc
+          ON c.category_id = rc.category_id
+        GROUP BY c.category_id, c.category_name
+        ORDER BY value DESC, c.category_name ASC
+      `),
     ]);
 
-    // Fill missing days in the 7-day chart
+    // Build 7-day sales + expenses analytics
     const salesMap = {};
     salesChartResult.rows.forEach((row) => {
-      const key = new Date(row.sales_date).toISOString().split("T")[0];
+      const key = new Date(row.chart_date).toISOString().split("T")[0];
       salesMap[key] = Number(row.total_sales);
     });
 
-    const salesChart = [];
+    const expensesMap = {};
+    expensesChartResult.rows.forEach((row) => {
+      const key = new Date(row.chart_date).toISOString().split("T")[0];
+      expensesMap[key] = Number(row.total_expenses);
+    });
+
+    const salesExpensesChart = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date();
       d.setDate(d.getDate() - i);
@@ -224,12 +273,15 @@ router.get("/dashboard", async (req, res) => {
       const key = d.toISOString().split("T")[0];
       const label = d.toLocaleDateString("en-US", { weekday: "short" });
 
-      salesChart.push({
+      salesExpensesChart.push({
         date: key,
         label,
-        total_sales: salesMap[key] || 0,
+        sales: salesMap[key] || 0,
+        expenses: expensesMap[key] || 0,
       });
     }
+
+    res.set("Cache-Control", "no-store");
 
     res.json({
       totalOrders: totalOrdersResult.rows[0]?.total_orders || 0,
@@ -246,9 +298,12 @@ router.get("/dashboard", async (req, res) => {
       lowStock: lowStockResult.rows || [],
       recentOrders: recentOrdersResult.rows || [],
       recentPurchases: recentPurchasesResult.rows || [],
-      salesChart,
+      salesExpensesChart,
       topProducts: topProductsResult.rows || [],
       topSuppliers: topSuppliersResult.rows || [],
+      orderStatusDistribution: orderStatusDistributionResult.rows || [],
+      paymentMethodDistribution: paymentMethodDistributionResult.rows || [],
+      categoryDistribution: categoryDistributionResult.rows || [],
     });
   } catch (err) {
     console.error("Failed to fetch dashboard data:", err);

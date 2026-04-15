@@ -23,7 +23,7 @@ export default function Suppliers() {
   };
 
   return (
-    <div className="min-h-screen bg-orange-50">
+    <div className="min-h-screen">
       <Sidebar />
 
       <div className="ml-64 p-6 md:p-8">

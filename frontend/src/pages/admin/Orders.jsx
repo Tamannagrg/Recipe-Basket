@@ -332,7 +332,7 @@ export default function Orders() {
                 className={`relative px-6 py-4 text-sm font-medium whitespace-nowrap transition ${
                   topTab === tab
                     ? "text-orange-600"
-                    : "text-slate-500 hover:text-slate-700"
+                    : "text-slate-500 hover:text-orange-600"
                 }`}
               >
                 {tab} ({tabCounts[tab]})
