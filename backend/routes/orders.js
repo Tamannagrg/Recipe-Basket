@@ -111,9 +111,9 @@ router.post("/orders", async (req, res) => {
     const delivery_charge = 100;
     const total_amount = subtotal + delivery_charge;
 
-    const initialPaymentStatus =
-      payment_method === "COD" ? "Pending" : "Pending";
-    const initialOrderStatus = "Placed";
+    const initialPaymentStatus = "Pending";
+    const initialOrderStatus =
+      payment_method === "COD" ? "Placed" : "Pending Payment";
 
     const orderResult = await client.query(
       `INSERT INTO orders

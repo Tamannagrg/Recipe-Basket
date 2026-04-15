@@ -114,6 +114,7 @@ router.get("/esewa/success", async (req, res) => {
     const orderResult = await pool.query(
       `UPDATE orders
        SET payment_status = 'Paid',
+           order_status = 'Placed',
            esewa_transaction_code = $1
        WHERE order_id = $2
        RETURNING cart_id`,
@@ -138,10 +139,106 @@ router.get("/esewa/success", async (req, res) => {
 
 // GET /api/esewa/failure
 router.get("/esewa/failure", async (req, res) => {
-  console.log("eSewa payment failed:", req.query);
-  return res.redirect(
-    `${process.env.CLIENT_URL}/payment-failed?reason=cancelled`
-  );
+  try {
+    console.log("eSewa payment failed:", req.query);
+
+    let order_id = null;
+
+    if (req.query.transaction_uuid) {
+      order_id = parseInt(String(req.query.transaction_uuid).split("-")[0], 10);
+    }
+
+    if (order_id) {
+      await pool.query(
+        `UPDATE orders
+         SET payment_status = 'Failed',
+             order_status = 'Payment Failed'
+         WHERE order_id = $1
+           AND payment_method = 'eSewa'
+           AND payment_status = 'Pending'`,
+        [order_id]
+      );
+    }
+
+    return res.redirect(
+      `${process.env.CLIENT_URL}/payment-failed?reason=payment_failed`
+    );
+  } catch (err) {
+    console.error("eSewa failure handler error:", err);
+    return res.redirect(
+      `${process.env.CLIENT_URL}/payment-failed?reason=server_error`
+    );
+  }
+});
+
+router.post("/esewa/retry", async (req, res) => {
+  const { order_id, user_id } = req.body;
+
+  if (!order_id || !user_id) {
+    return res.status(400).json({
+      error: "order_id and user_id are required",
+    });
+  }
+
+  try {
+    const orderResult = await pool.query(
+      `SELECT *
+       FROM orders
+       WHERE order_id = $1
+         AND user_id = $2
+         AND payment_method = 'eSewa'`,
+      [order_id, user_id]
+    );
+
+    if (orderResult.rows.length === 0) {
+      return res.status(404).json({ error: "Order not found" });
+    }
+
+    const order = orderResult.rows[0];
+
+    if (
+      !["Pending", "Failed"].includes(order.payment_status) ||
+      !["Pending Payment", "Payment Failed"].includes(order.order_status)
+    ) {
+      return res.status(400).json({
+        error: "This order is not available for payment retry",
+      });
+    }
+
+    const amount = Number(order.total_amount);
+    const transaction_uuid = `${order.order_id}-${Date.now()}`;
+    const product_code = process.env.ESEWA_PRODUCT_CODE;
+
+    const signed_field_names = "total_amount,transaction_uuid,product_code";
+    const message = `total_amount=${amount},transaction_uuid=${transaction_uuid},product_code=${product_code}`;
+    const signature = generateSignature(message, process.env.ESEWA_SECRET_KEY);
+
+    await pool.query(
+      `UPDATE orders
+       SET transaction_uuid = $1,
+           payment_status = 'Pending',
+           order_status = 'Pending Payment'
+       WHERE order_id = $2`,
+      [transaction_uuid, order.order_id]
+    );
+
+    return res.json({
+      amount,
+      tax_amount: 0,
+      total_amount: amount,
+      transaction_uuid,
+      product_code,
+      product_service_charge: 0,
+      product_delivery_charge: 0,
+      success_url: process.env.ESEWA_SUCCESS_URL,
+      failure_url: process.env.ESEWA_FAILURE_URL,
+      signed_field_names,
+      signature,
+    });
+  } catch (err) {
+    console.error("eSewa retry error:", err);
+    return res.status(500).json({ error: "Failed to retry payment" });
+  }
 });
 
 export default router;

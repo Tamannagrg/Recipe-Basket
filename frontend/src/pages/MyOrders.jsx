@@ -18,6 +18,8 @@ export default function MyOrders({ user, setUser }) {
   const [orderDetails, setOrderDetails] = useState({});
   const [loading, setLoading] = useState(true);
   const [reorderingId, setReorderingId] = useState(null);
+  const [retryingPaymentId, setRetryingPaymentId] = useState(null);
+  const [esewaFields, setEsewaFields] = useState(null);
 
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
@@ -125,7 +127,39 @@ export default function MyOrders({ user, setUser }) {
   };
 
   const canCustomerCancel = (order_status) => {
-    return ["Placed", "Confirmed"].includes(order_status);
+    return ["Placed", "Confirmed", "Pending Payment", "Payment Failed"].includes(order_status);
+  };
+
+  useEffect(() => {
+    if (esewaFields) {
+      document.getElementById("esewa-retry-form")?.submit();
+    }
+  }, [esewaFields]);
+
+  const canRetryPayment = (order) => {
+    return (
+      order.payment_method === "eSewa" &&
+      ["Pending", "Failed"].includes(order.payment_status) &&
+      ["Pending Payment", "Payment Failed"].includes(order.order_status)
+    );
+  };
+
+  const handleRetryPayment = async (order_id) => {
+    try {
+      setRetryingPaymentId(order_id);
+  
+      const res = await axios.post("http://localhost:8000/api/esewa/retry", {
+        order_id,
+        user_id: user.user_id,
+      });
+  
+      setEsewaFields(res.data);
+    } catch (err) {
+      console.error("Error retrying payment:", err);
+      alert(err.response?.data?.error || "Failed to retry payment");
+    } finally {
+      setRetryingPaymentId(null);
+    }
   };
 
   const getCannotCancelMessage = (order_status) => {
@@ -210,6 +244,27 @@ export default function MyOrders({ user, setUser }) {
     <>
       <Navbar user={user} setUser={setUser} />
 
+      {esewaFields && (
+        <form
+          id="esewa-retry-form"
+          method="POST"
+          action="https://rc-epay.esewa.com.np/api/epay/main/v2/form"
+          style={{ display: "none" }}
+        >
+          <input type="hidden" name="amount" value={esewaFields.amount} />
+          <input type="hidden" name="tax_amount" value={esewaFields.tax_amount} />
+          <input type="hidden" name="total_amount" value={esewaFields.total_amount} />
+          <input type="hidden" name="transaction_uuid" value={esewaFields.transaction_uuid} />
+          <input type="hidden" name="product_code" value={esewaFields.product_code} />
+          <input type="hidden" name="product_service_charge" value={esewaFields.product_service_charge} />
+          <input type="hidden" name="product_delivery_charge" value={esewaFields.product_delivery_charge} />
+          <input type="hidden" name="success_url" value={esewaFields.success_url} />
+          <input type="hidden" name="failure_url" value={esewaFields.failure_url} />
+          <input type="hidden" name="signed_field_names" value={esewaFields.signed_field_names} />
+          <input type="hidden" name="signature" value={esewaFields.signature} />
+        </form>
+      )}
+
       <div className="min-h-screen bg-gray-50">
         <div className="max-w-5xl mx-auto px-4 py-10">
           <h1 className="text-3xl font-bold text-gray-900 mb-8">My Orders</h1>
@@ -267,9 +322,17 @@ export default function MyOrders({ user, setUser }) {
 
                         <div>
                           <p className="text-sm text-gray-500">Order Status</p>
-                          <p className={`font-medium ${
-                            order.order_status === "Cancelled" ? "text-red-600" : ""
-                          }`}>
+                          <p
+                            className={`font-medium ${
+                              order.order_status === "Cancelled"
+                                ? "text-red-600"
+                                : order.order_status === "Payment Failed"
+                                ? "text-red-600"
+                                : order.order_status === "Pending Payment"
+                                ? "text-yellow-600"
+                                : "text-gray-900"
+                            }`}
+                          >
                             {order.order_status}
                           </p>
                         </div>
@@ -283,20 +346,32 @@ export default function MyOrders({ user, setUser }) {
                           {isExpanded ? "Hide Details" : "View Details"}
                         </button>
 
-                        <button
-                          onClick={() => handleTrackOrder(order)}
-                          className="px-4 py-2 rounded-xl border border-blue-300 text-blue-600 hover:bg-blue-50 text-sm font-medium"
-                        >
-                          Track Order
-                        </button>
+                        {canRetryPayment(order) ? (
+                          <button
+                            onClick={() => handleRetryPayment(order.order_id)}
+                            disabled={retryingPaymentId === order.order_id}
+                            className="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium disabled:opacity-60"
+                          >
+                            {retryingPaymentId === order.order_id ? "Redirecting..." : "Retry Payment"}
+                          </button>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => handleTrackOrder(order)}
+                              className="px-4 py-2 rounded-xl border border-blue-300 text-blue-600 hover:bg-blue-50 text-sm font-medium"
+                            >
+                              Track Order
+                            </button>
 
-                        <button
-                          onClick={() => handleReorder(order.order_id)}
-                          disabled={reorderingId === order.order_id}
-                          className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium disabled:opacity-60"
-                        >
-                          {reorderingId === order.order_id ? "Reordering..." : "Reorder"}
-                        </button>
+                            <button
+                              onClick={() => handleReorder(order.order_id)}
+                              disabled={reorderingId === order.order_id}
+                              className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium disabled:opacity-60"
+                            >
+                              {reorderingId === order.order_id ? "Reordering..." : "Reorder"}
+                            </button>
+                          </>
+                        )}
 
                         {canCustomerCancel(order.order_status) && (
                           <button
@@ -329,6 +404,28 @@ export default function MyOrders({ user, setUser }) {
                               {formatDate(details.order.created_at)}
                             </p>
                           </div>
+
+                          {details.order.order_status === "Pending Payment" && (
+                            <div className="mb-6 bg-yellow-50 border border-yellow-200 rounded-xl p-4">
+                              <p className="text-sm text-yellow-700 font-medium">
+                                Payment is still pending for this order.
+                              </p>
+                              <p className="text-sm text-yellow-600 mt-1">
+                                Please complete the payment to place this order successfully.
+                              </p>
+                            </div>
+                          )}
+
+                          {details.order.order_status === "Payment Failed" && (
+                            <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4">
+                              <p className="text-sm text-red-700 font-medium">
+                                Payment failed for this order.
+                              </p>
+                              <p className="text-sm text-red-600 mt-1">
+                                You can retry payment for this same order without creating a new one.
+                              </p>
+                            </div>
+                          )}
 
                           {details.order.order_status === "Cancelled" && (
                             <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4">
