@@ -49,50 +49,62 @@ export default function AddPurchase() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
+  
+    setFormData((prev) => {
+      if (name === "supplier_mode") {
+        if (value === "existing") {
+          return {
+            ...prev,
+            supplier_mode: value,
+            supplier_name: "",
+            phone: "",
+            address: "",
+          };
+        }
+  
+        return {
+          ...prev,
+          supplier_mode: value,
+          supplier_id: "",
+        };
+      }
+  
+      return {
+        ...prev,
+        [name]: value,
+      };
+    });
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+  
     try {
       setLoading(true);
-
-      const submitData = new FormData();
-
-      submitData.append("ingredient_name", formData.ingredient_name);
-      submitData.append("unit", formData.unit);
-      submitData.append("brand_name", formData.brand_name);
-      submitData.append("weight", formData.weight);
-      submitData.append("selling_price", formData.selling_price);
-      submitData.append("supplier_mode", formData.supplier_mode);
-      submitData.append("supplier_id", formData.supplier_id || "");
-      submitData.append("supplier_name", formData.supplier_name);
-      submitData.append("phone", formData.phone);
-      submitData.append("address", formData.address);
-      submitData.append("purchase_date", formData.purchase_date);
-      submitData.append("quantity", formData.quantity);
-      submitData.append("purchase_price", formData.purchase_price);
-
-      if (image) {
-        submitData.append("image", image);
-      }
-
+  
+      const payload = {
+        ingredient_name: formData.ingredient_name,
+        unit: formData.unit,
+        brand_name: formData.brand_name,
+        weight: formData.weight,
+        selling_price: formData.selling_price,
+        supplier_mode: formData.supplier_mode,
+        supplier_id: formData.supplier_id || "",
+        supplier_name: formData.supplier_name,
+        phone: formData.phone,
+        address: formData.address,
+        purchase_date: formData.purchase_date,
+        quantity: formData.quantity,
+        purchase_price: formData.purchase_price,
+      };
+  
       const res = await axios.post(
         "http://localhost:8000/api/admin/purchases",
-        submitData,
-        {
-          headers: {
-            "Content-Type": "multipart/form-data",
-          },
-        }
+        payload
       );
-
+  
       console.log("Success response:", res.data);
-
+  
       alert("Purchase added successfully");
       navigate("/admin/purchases");
     } catch (err) {
@@ -100,7 +112,7 @@ export default function AddPurchase() {
       console.log("Submitted formData:", formData);
       console.log("Backend response data:", err.response?.data);
       console.log("Backend response status:", err.response?.status);
-
+  
       alert(
         err.response?.data?.error ||
         err.response?.data?.message ||

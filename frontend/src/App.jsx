@@ -22,7 +22,7 @@ import Orders from "./pages/admin/Orders";
 import OrderDetails from "./pages/admin/OrderDetails";
 import Inventory from "./pages/admin/Inventory";
 import Purchases from "./pages/admin/Purchases";
-import Analytics from "./pages/admin/Analytics";
+import Suppliers from "./pages/admin/Suppliers";
 import Settings from "./pages/admin/Settings";
 
 import AddRecipe from "./pages/admin/AddRecipe";
@@ -88,8 +88,6 @@ function App() {
         <Route path="/orders" element={<MyOrders user={user} setUser={setUser}/>} />
 
         {/* Admin Pages*/}
-        {/* <Route path="/admin/dashboard" element={<AdminDashboard />} /> */}
-
         <Route
           path="/admin/dashboard"
           element={
@@ -105,7 +103,7 @@ function App() {
         <Route path="/admin/orders/:order_id" element={<OrderDetails />} />
         <Route path="/admin/inventory" element={<Inventory />} />
         <Route path="/admin/purchases" element={<Purchases />} />
-        <Route path="/admin/analytics" element={<Analytics />} />
+        <Route path="/admin/suppliers" element={<Suppliers />} />
         <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
 
         <Route path="/admin/recipes/add" element={<AddRecipe />} />

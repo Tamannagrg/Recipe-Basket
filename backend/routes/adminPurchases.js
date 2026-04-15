@@ -86,6 +86,8 @@ router.post("/purchases", async (req, res) => {
   const client = await pool.connect();
 
   try {
+    console.log("REQ BODY:", req.body);
+    
     const {
       ingredient_name,
       unit,
@@ -199,16 +201,24 @@ router.post("/purchases", async (req, res) => {
     let finalSupplierId;
 
     if (supplier_mode === "existing") {
+      if (!supplier_id) {
+        throw new Error("Please select an existing supplier");
+      }
+
       finalSupplierId = supplier_id;
     } else {
+      if (!supplier_name?.trim() || !phone?.trim() || !address?.trim()) {
+        throw new Error("Supplier name, phone, and address are required for a new supplier");
+      }
+
       const existingSupplier = await client.query(
         `
         SELECT supplier_id
         FROM suppliers
-        WHERE LOWER(supplier_name) = LOWER($1)
+        WHERE LOWER(TRIM(supplier_name)) = LOWER(TRIM($1))
         LIMIT 1
         `,
-        [supplier_name.trim()]
+        [supplier_name]
       );
 
       if (existingSupplier.rows.length > 0) {
@@ -220,8 +230,9 @@ router.post("/purchases", async (req, res) => {
           VALUES ($1, $2, $3)
           RETURNING supplier_id
           `,
-          [supplier_name.trim(), phone, address]
+          [supplier_name.trim(), phone.trim(), address.trim()]
         );
+
         finalSupplierId = insertedSupplier.rows[0].supplier_id;
       }
     }
@@ -245,7 +256,10 @@ router.post("/purchases", async (req, res) => {
   } catch (err) {
     await client.query("ROLLBACK");
     console.error("Failed to add purchase:", err);
-    res.status(500).json({ error: "Failed to add purchase" });
+  
+    res.status(500).json({
+      error: err.message || "Failed to add purchase"
+    });
   } finally {
     client.release();
   }

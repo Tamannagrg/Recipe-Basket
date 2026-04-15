@@ -13,7 +13,7 @@ export default function Sidebar() {
     { name: "Orders", path: "/admin/orders" },
     { name: "Inventory", path: "/admin/inventory" },
     { name: "Purchases", path: "/admin/purchases" },
-    { name: "Analytics", path: "/admin/analytics" },
+    { name: "Suppliers", path: "/admin/suppliers" },
     { name: "Settings", path: "/admin/settings" },
   ];
 
