@@ -57,11 +57,23 @@ router.post("/orders", async (req, res) => {
           GREATEST(
             COALESCE(pu.total_purchased, 0) - COALESCE(oi.total_ordered, 0),
             0
-          ) AS stock
+          ) AS stock,
+          COALESCE(
+            json_agg(
+              DISTINCT jsonb_build_object(
+                'recipe_id', r.recipe_id,
+                'recipe_name', r.recipe_name,
+                'recipe_image', r.image
+              )
+            ) FILTER (WHERE r.recipe_id IS NOT NULL),
+            '[]'
+          ) AS linked_recipes
        FROM cart_items ci
        LEFT JOIN products p ON ci.product_id = p.product_id
        LEFT JOIN ingredients i ON ci.ingredient_id = i.ingredient_id
        LEFT JOIN brands b ON p.brand_id = b.brand_id
+       LEFT JOIN cart_item_recipes cir ON ci.cart_item_id = cir.cart_item_id
+       LEFT JOIN recipes r ON cir.recipe_id = r.recipe_id
        LEFT JOIN (
          SELECT product_id, SUM(quantity) AS total_purchased
          FROM purchases
@@ -75,6 +87,18 @@ router.post("/orders", async (req, res) => {
          GROUP BY oi.product_id
        ) oi ON p.product_id = oi.product_id
        WHERE ci.cart_id = $1 AND ci.is_active = TRUE AND ci.quantity > 0
+       GROUP BY
+        ci.cart_item_id,
+        ci.quantity,
+        ci.is_active,
+        p.product_id,
+        p.weight,
+        p.price,
+        i.ingredient_id,
+        i.ingredient_name,
+        b.brand_name,
+        pu.total_purchased,
+        oi.total_ordered
        ORDER BY ci.cart_item_id`,
       [cart_id]
     );
@@ -167,9 +191,10 @@ router.post("/orders", async (req, res) => {
           brand_name,
           weight,
           quantity,
-          price
+          price,
+          recipe_id
         )
-        VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
         [
           order.order_id,
           item.product_id,
@@ -179,6 +204,7 @@ router.post("/orders", async (req, res) => {
           item.weight,
           item.quantity,
           item.price,
+          item.linked_recipes?.[0]?.recipe_id || null,
         ]
       );
     }
@@ -401,20 +427,35 @@ router.post("/orders/:order_id/reorder", async (req, res) => {
         [cart_id, item.ingredient_id]
       );
 
+      let cart_item_id;
+
       if (existingItem.rows.length > 0) {
+        cart_item_id = existingItem.rows[0].cart_item_id;
+
         await client.query(
           `UPDATE cart_items
            SET product_id = $1,
                quantity = quantity + $2,
                is_active = TRUE
            WHERE cart_item_id = $3`,
-          [item.product_id, item.quantity, existingItem.rows[0].cart_item_id]
+          [item.product_id, item.quantity, cart_item_id]
         );
       } else {
-        await client.query(
+        const insertedCartItem = await client.query(
           `INSERT INTO cart_items (cart_id, product_id, ingredient_id, quantity, is_active)
-           VALUES ($1, $2, $3, $4, TRUE)`,
+           VALUES ($1, $2, $3, $4, TRUE)
+           RETURNING cart_item_id`,
           [cart_id, item.product_id, item.ingredient_id, item.quantity]
+        );
+        cart_item_id = insertedCartItem.rows[0].cart_item_id;
+      }
+    
+      if (item.recipe_id) {
+        await client.query(
+          `INSERT INTO cart_item_recipes (cart_item_id, recipe_id)
+           VALUES ($1, $2)
+           ON CONFLICT DO NOTHING`,
+          [cart_item_id, item.recipe_id]
         );
       }
     }

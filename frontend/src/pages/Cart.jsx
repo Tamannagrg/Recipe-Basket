@@ -588,10 +588,14 @@ export default function CartPage({ user, setUser }) {
 
   nonSharedItems.forEach((item) => {
     const recipe = item.linked_recipes?.[0];
-    const recipeKey = recipe?.recipe_id || `recipe-${item.cart_item_id}`;
 
-    if (!recipeSectionsMap.has(recipeKey)) {
-      recipeSectionsMap.set(recipeKey, {
+    const sectionKey = recipe?.recipe_id
+      ? `recipe-${recipe.recipe_id}`
+      : `ungrouped-${item.cart_item_id}`;
+
+    if (!recipeSectionsMap.has(sectionKey)) {
+      recipeSectionsMap.set(sectionKey, {
+        section_key: sectionKey,
         recipe_id: recipe?.recipe_id || null,
         recipe_name: recipe?.recipe_name || "Recipe Items",
         recipe_image: recipe?.recipe_image || null,
@@ -599,7 +603,7 @@ export default function CartPage({ user, setUser }) {
       });
     }
 
-    recipeSectionsMap.get(recipeKey).items.push(item);
+    recipeSectionsMap.get(sectionKey).items.push(item);
   });
 
   const recipeSections = Array.from(recipeSectionsMap.values());
@@ -666,7 +670,7 @@ export default function CartPage({ user, setUser }) {
               <div className="lg:col-span-2 space-y-4">
                 {recipeSections.map((section) => (
                   <div
-                    key={section.recipe_id || section.recipe_name}
+                    key={section.section_key}
                     className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden"
                   >
                     <div className="p-4 border-b border-gray-100 bg-gray-50">

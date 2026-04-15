@@ -331,13 +331,13 @@ export default function Orders() {
                 onClick={() => setTopTab(tab)}
                 className={`relative px-6 py-4 text-sm font-medium whitespace-nowrap transition ${
                   topTab === tab
-                    ? "text-blue-600"
+                    ? "text-orange-600"
                     : "text-slate-500 hover:text-slate-700"
                 }`}
               >
                 {tab} ({tabCounts[tab]})
                 {topTab === tab && (
-                  <span className="absolute left-0 bottom-0 h-[3px] w-full bg-blue-600 rounded-full" />
+                  <span className="absolute left-0 bottom-0 h-[3px] w-full bg-orange-600 rounded-full" />
                 )}
               </button>
             ))}
