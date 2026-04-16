@@ -1,9 +1,16 @@
-import React from "react";
-import { Link, useLocation } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
+import axios from "axios";
 import logo from "/src/assets/logo.png";
+import { FaChevronDown, FaChevronUp } from "react-icons/fa";
 
-export default function Sidebar() {
+export default function Sidebar({ setUser }) {
   const location = useLocation();
+  const navigate = useNavigate();
+
+  const [openSettings, setOpenSettings] = useState(
+    location.pathname.startsWith("/admin/settings")
+  );
 
   const menuItems = [
     { name: "Dashboard", path: "/admin/dashboard" },
@@ -14,11 +21,31 @@ export default function Sidebar() {
     { name: "Inventory", path: "/admin/inventory" },
     { name: "Purchases", path: "/admin/purchases" },
     { name: "Suppliers", path: "/admin/suppliers" },
-    { name: "Settings", path: "/admin/settings" },
   ];
+
+  const handleLogout = async () => {
+    try {
+      await axios.post(
+        "http://localhost:8000/api/auth/logout",
+        {},
+        { withCredentials: true }
+      );
+  
+      if (setUser) setUser(null);
+  
+      localStorage.removeItem("user");
+      sessionStorage.removeItem("user");
+  
+      navigate("/", { replace: true });
+    } catch (err) {
+      console.error("Logout failed:", err);
+    }
+  };
 
   return (
     <div className="fixed left-0 top-0 w-64 h-screen bg-white shadow-md border-r border-slate-200 z-40">
+      
+      {/* LOGO */}
       <div className="p-6">
         <img
           src={logo}
@@ -29,6 +56,8 @@ export default function Sidebar() {
 
       <nav className="mt-4">
         <ul className="space-y-2 px-3">
+
+          {/* NORMAL MENU */}
           {menuItems.map((item) => {
             const isActive = location.pathname === item.path;
 
@@ -47,6 +76,62 @@ export default function Sidebar() {
               </li>
             );
           })}
+
+          {/* SETTINGS DROPDOWN */}
+          <li>
+            <div
+              onClick={() => setOpenSettings(!openSettings)}
+              className="flex justify-between items-center px-4 py-2 rounded-lg font-medium cursor-pointer text-gray-700 hover:bg-orange-100"
+            >
+              <span>Settings</span>
+              <span
+                onClick={(e) => {
+                  e.stopPropagation(); // important
+                  setOpenSettings(!openSettings);
+                }}
+                className="cursor-pointer text-sm"
+              >
+                {openSettings ? <FaChevronUp size={13} /> : <FaChevronDown size={13} />}
+              </span>
+            </div>
+
+            {/* DROPDOWN ITEMS */}
+            <div
+              className={`ml-4 overflow-hidden transition-all duration-300 ${
+                openSettings ? "max-h-40" : "max-h-0"
+              }`}
+            >
+              <Link
+                to="/admin/settings/account"
+                className={`block px-4 py-2 text-sm rounded-lg ${
+                  location.pathname === "/admin/settings/account"
+                    ? "bg-orange-200 text-orange-900"
+                    : "hover:bg-orange-100"
+                }`}
+              >
+                Account
+              </Link>
+
+              <Link
+                to="/admin/settings/password"
+                className={`block px-4 py-2 text-sm rounded-lg ${
+                  location.pathname === "/admin/settings/password"
+                    ? "bg-orange-200 text-orange-900"
+                    : "hover:bg-orange-100"
+                }`}
+              >
+                Password
+              </Link>
+
+              <button
+                onClick={handleLogout}
+                className="block w-full text-left px-4 py-2 text-sm rounded-lg hover:bg-orange-100"
+              >
+                Logout
+              </button>
+            </div>
+          </li>
+
         </ul>
       </nav>
     </div>

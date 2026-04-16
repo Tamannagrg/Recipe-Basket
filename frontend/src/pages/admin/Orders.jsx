@@ -3,7 +3,7 @@ import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
-export default function Orders() {
+export default function Orders({ setUser }) {
   const navigate = useNavigate();
   const location = useLocation();
 
@@ -309,7 +309,7 @@ export default function Orders() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <div className="mb-8">

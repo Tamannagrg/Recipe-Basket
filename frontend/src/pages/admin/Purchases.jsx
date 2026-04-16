@@ -3,7 +3,7 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
-export default function Purchases() {
+export default function Purchases({ setUser }) {
   const navigate = useNavigate();
 
   const [purchases, setPurchases] = useState([]);
@@ -115,7 +115,7 @@ export default function Purchases() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen flex flex-col p-6 md:p-8">
         <div className="flex items-center justify-between mb-6 shrink-0">

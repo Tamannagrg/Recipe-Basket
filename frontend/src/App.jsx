@@ -24,6 +24,8 @@ import Inventory from "./pages/admin/Inventory";
 import Purchases from "./pages/admin/Purchases";
 import Suppliers from "./pages/admin/Suppliers";
 import Settings from "./pages/admin/Settings";
+import AdminAccount from "./pages/admin/adminAccount";
+import AdminPassword from "./pages/admin/adminPassword";
 
 import AddRecipe from "./pages/admin/AddRecipe";
 import EditRecipe from "./pages/admin/EditRecipe";
@@ -96,20 +98,22 @@ function App() {
               : <Navigate to="/" />
           }
         />
-        <Route path="/admin/users" element={<Users />} />
-        <Route path="/admin/recipes" element={<AdminRecipes />} />
-        <Route path="/admin/products" element={<Products />} />
-        <Route path="/admin/orders" element={<Orders />} />
-        <Route path="/admin/orders/:order_id" element={<OrderDetails />} />
-        <Route path="/admin/inventory" element={<Inventory />} />
-        <Route path="/admin/purchases" element={<Purchases />} />
-        <Route path="/admin/suppliers" element={<Suppliers />} />
+        <Route path="/admin/users" element={<Users setUser={setUser} />} />
+        <Route path="/admin/recipes" element={<AdminRecipes setUser={setUser} />} />
+        <Route path="/admin/products" element={<Products setUser={setUser} />} />
+        <Route path="/admin/orders" element={<Orders setUser={setUser} />} />
+        <Route path="/admin/orders/:order_id" element={<OrderDetails setUser={setUser} />} />
+        <Route path="/admin/inventory" element={<Inventory setUser={setUser} />} />
+        <Route path="/admin/purchases" element={<Purchases setUser={setUser} />} />
+        <Route path="/admin/suppliers" element={<Suppliers setUser={setUser} />} />
         <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
+        <Route path="/admin/settings/account" element={<AdminAccount setUser={setUser} />} />
+        <Route path="/admin/settings/password" element={<AdminPassword setUser={setUser} />} />
 
-        <Route path="/admin/recipes/add" element={<AddRecipe />} />
-        <Route path="/admin/recipes/edit/:id" element={<EditRecipe />} />
-        <Route path="/admin/recipes/view/:id" element={<ViewRecipe />} />
-        <Route path="/admin/purchases/add" element={<AddPurchase />} />
+        <Route path="/admin/recipes/add" element={<AddRecipe setUser={setUser} />} />
+        <Route path="/admin/recipes/edit/:id" element={<EditRecipe setUser={setUser} />} />
+        <Route path="/admin/recipes/view/:id" element={<ViewRecipe setUser={setUser} />} />
+        <Route path="/admin/purchases/add" element={<AddPurchase setUser={setUser} />} />
       </Routes>
       {/* <Footer /> */}
     </>

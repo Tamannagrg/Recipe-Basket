@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
-export default function Recipes() {
+export default function Recipes({ setUser }) {
   const [recipes, setRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -46,7 +46,7 @@ export default function Recipes() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen flex flex-col p-6 md:p-8">
         <div className="flex items-center justify-between mb-6 shrink-0">

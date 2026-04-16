@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
-export default function Suppliers() {
+export default function Suppliers({ setUser }) {
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,7 +24,7 @@ export default function Suppliers() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 p-6 md:p-8">
         <h1 className="text-2xl font-bold mb-6">Suppliers</h1>

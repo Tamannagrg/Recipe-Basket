@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
-export default function Inventory() {
+export default function Inventory({ setUser }) {
   const [alerts, setAlerts] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -24,7 +24,7 @@ export default function Inventory() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <h1 className="text-4xl font-bold mb-6">Inventory Alerts</h1>

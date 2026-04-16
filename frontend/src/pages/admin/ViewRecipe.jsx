@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
-export default function ViewRecipe() {
+export default function ViewRecipe({ setUser }) {
   const navigate = useNavigate();
   const { id } = useParams();
 
@@ -34,7 +34,7 @@ export default function ViewRecipe() {
   if (loading) {
     return (
       <div className="flex min-h-screen bg-orange-50">
-        <Sidebar />
+        <Sidebar setUser={setUser} />
         <div className="flex-1 p-8">Loading recipe details...</div>
       </div>
     );
@@ -43,7 +43,7 @@ export default function ViewRecipe() {
   if (!recipeData) {
     return (
       <div className="flex min-h-screen bg-orange-50">
-        <Sidebar />
+        <Sidebar setUser={setUser} />
         <div className="flex-1 p-8">Recipe not found.</div>
       </div>
     );
@@ -53,7 +53,7 @@ export default function ViewRecipe() {
 
   return (
     <div className="min-h-screen bg-orange-50">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <div className="flex justify-between items-center mb-6">

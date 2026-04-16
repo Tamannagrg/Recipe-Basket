@@ -3,7 +3,7 @@ import axios from "axios";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
-export default function OrderDetails() {
+export default function OrderDetails({ setUser }) {
   const { order_id } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
@@ -175,7 +175,7 @@ export default function OrderDetails() {
   if (loading) {
     return (
       <div className="flex min-h-screen bg-slate-100">
-        <Sidebar />
+        <Sidebar setUser={setUser} />
         <div className="flex-1 p-8 text-slate-500">Loading order details...</div>
       </div>
     );
@@ -184,7 +184,7 @@ export default function OrderDetails() {
   if (!details) {
     return (
       <div className="flex min-h-screen bg-slate-100">
-        <Sidebar />
+        <Sidebar setUser={setUser} />
         <div className="flex-1 p-8 text-slate-500">Order not found.</div>
       </div>
     );
@@ -194,7 +194,7 @@ export default function OrderDetails() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <button

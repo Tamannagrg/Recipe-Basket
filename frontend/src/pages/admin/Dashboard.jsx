@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
-export default function Dashboard() {
+export default function Dashboard({ setUser }) {
   const [dashboard, setDashboard] = useState({
     totalOrders: 0,
     totalProducts: 0,
@@ -153,7 +153,7 @@ export default function Dashboard() {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f7f8fc]">
-        <Sidebar />
+        <Sidebar setUser={setUser} />
         <div className="ml-64 p-8">
           <div className="bg-white rounded-3xl shadow-sm border border-slate-200 p-8">
             Loading dashboard...
@@ -165,7 +165,7 @@ export default function Dashboard() {
 
   return (
     <div className="min-h-screen bg-[#f7f8fc]">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 p-6 md:p-8 space-y-6">
         <div>

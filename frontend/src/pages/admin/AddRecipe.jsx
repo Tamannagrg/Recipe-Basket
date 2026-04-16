@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
-export default function AddRecipe() {
+export default function AddRecipe({ setUser }) {
   const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
@@ -197,7 +197,7 @@ export default function AddRecipe() {
   if (pageLoading) {
     return (
       <div className="flex min-h-screen bg-orange-50">
-        <Sidebar />
+        <Sidebar setUser={setUser} />
         <div className="flex-1 p-8">Loading form...</div>
       </div>
     );
@@ -205,7 +205,7 @@ export default function AddRecipe() {
 
   return (
     <div className="min-h-screen bg-orange-50">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <h1 className="text-4xl font-bold mb-6">Add Recipe</h1>

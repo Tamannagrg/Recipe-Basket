@@ -3,7 +3,7 @@ import axios from "axios";
 import { FaUserCircle } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
-export default function Users() {
+export default function Users({ setUser }) {
   const [users, setUsers] = useState([]);
   const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(false);
@@ -76,7 +76,7 @@ export default function Users() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <div className="flex justify-between items-center mb-6">

@@ -18,7 +18,7 @@ export default function Settings({ setUser }) {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <h1 className="text-4xl font-bold mb-4">Admin Settings</h1>

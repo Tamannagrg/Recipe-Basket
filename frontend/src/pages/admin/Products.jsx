@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
-export default function Products() {
+export default function Products({ setUser }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [currentPage, setCurrentPage] = useState(1);
@@ -101,7 +101,7 @@ export default function Products() {
 
   return (
     <div className="min-h-screen">
-      <Sidebar />
+      <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen flex flex-col p-6 md:p-8">
         <h1 className="text-4xl font-bold mb-6 shrink-0">Store Products</h1>
