@@ -107,7 +107,27 @@ router.post("/login", async (req, res) => {
 
 // Me
 router.get("/me", protect, async (req, res) => {
-  res.json(req.user);
+  try {
+    const result = await pool.query(
+      `SELECT 
+        user_id,
+        full_name,
+        email,
+        phone,
+        address,
+        date_of_birth,
+        profile_image,
+        role
+       FROM users
+       WHERE user_id = $1`,
+      [req.user.user_id]
+    );
+
+    res.json(result.rows[0]);
+  } catch (err) {
+    console.error("Error fetching user:", err.message);
+    res.status(500).json({ message: "Server error" });
+  }
 });
 
 // Logout

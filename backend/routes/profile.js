@@ -44,7 +44,7 @@ const fileFilter = (req, file, cb) => {
 const upload = multer({
   storage,
   fileFilter,
-  limits: { fileSize: 2 * 1024 * 1024 }, // 2MB
+  limits: { fileSize: 2 * 1024 * 1024 },
 });
 
 // GET logged-in user's profile
@@ -98,17 +98,26 @@ router.put(
           .json({ message: "Full name and email are required" });
       }
 
+      const trimmedName = full_name.trim();
+      const trimmedEmail = email.trim().toLowerCase();
+
+      if (!trimmedName || !trimmedEmail) {
+        return res
+          .status(400)
+          .json({ message: "Full name and email are required" });
+      }
+
       // Check if email is already used by another user
       const existingEmail = await pool.query(
-        `SELECT user_id FROM users WHERE email = $1 AND user_id != $2`,
-        [email, userId]
+        `SELECT user_id FROM users WHERE LOWER(email) = LOWER($1) AND user_id != $2`,
+        [trimmedEmail, userId]
       );
 
       if (existingEmail.rows.length > 0) {
         return res.status(400).json({ message: "Email already in use" });
       }
 
-      // Get current user to preserve old image if new one is not uploaded
+      // Get current user to preserve/delete old image
       const currentUser = await pool.query(
         `SELECT profile_image FROM users WHERE user_id = $1`,
         [userId]
@@ -123,7 +132,6 @@ router.put(
       if (req.file) {
         profileImagePath = `/${req.file.path.replace(/\\/g, "/")}`;
 
-        // Optional: delete old image file when replacing
         const oldImage = currentUser.rows[0].profile_image;
         if (oldImage) {
           const oldImagePath = oldImage.startsWith("/")
@@ -149,7 +157,7 @@ router.put(
         WHERE user_id = $4
         RETURNING user_id, full_name, email, profile_image
         `,
-        [full_name, email, profileImagePath, userId]
+        [trimmedName, trimmedEmail, profileImagePath, userId]
       );
 
       res.json({
@@ -169,6 +177,10 @@ router.put("/details", protect, async (req, res) => {
     const userId = req.user.user_id;
     const { date_of_birth, phone, address } = req.body;
 
+    const cleanedPhone = phone ? phone.trim() : null;
+    const cleanedAddress = address ? address.trim() : null;
+    const cleanedDob = date_of_birth ? date_of_birth : null;
+
     const updatedUser = await pool.query(
       `
       UPDATE users
@@ -178,7 +190,7 @@ router.put("/details", protect, async (req, res) => {
       WHERE user_id = $4
       RETURNING user_id, date_of_birth, phone, address
       `,
-      [date_of_birth || null, phone || null, address || null, userId]
+      [cleanedDob, cleanedPhone, cleanedAddress, userId]
     );
 
     if (updatedUser.rows.length === 0) {
@@ -210,9 +222,21 @@ router.put("/password", protect, async (req, res) => {
     }
 
     if (new_password.length < 6) {
-      return res
-        .status(400)
-        .json({ message: "New password must be at least 6 characters long" });
+      return res.status(400).json({
+        message: "New password must be at least 6 characters long",
+      });
+    }
+
+    if (!/\d/.test(new_password)) {
+      return res.status(400).json({
+        message: "New password must include at least one number",
+      });
+    }
+
+    if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\];'/+=`~]/.test(new_password)) {
+      return res.status(400).json({
+        message: "New password must include at least one special character",
+      });
     }
 
     const userResult = await pool.query(

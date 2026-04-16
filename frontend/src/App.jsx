@@ -107,7 +107,7 @@ function App() {
         <Route path="/admin/purchases" element={<Purchases setUser={setUser} />} />
         <Route path="/admin/suppliers" element={<Suppliers setUser={setUser} />} />
         <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
-        <Route path="/admin/settings/account" element={<AdminAccount setUser={setUser} />} />
+        <Route path="/admin/settings/account" element={<AdminAccount user={user} setUser={setUser} />} />
         <Route path="/admin/settings/password" element={<AdminPassword setUser={setUser} />} />
 
         <Route path="/admin/recipes/add" element={<AddRecipe setUser={setUser} />} />
