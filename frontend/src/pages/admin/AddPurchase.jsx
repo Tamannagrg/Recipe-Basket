@@ -22,7 +22,6 @@ export default function AddPurchase({ setUser }) {
     purchase_price: "",
   });
 
-  const [image, setImage] = useState(null);
   const [ingredients, setIngredients] = useState([]);
   const [brands, setBrands] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
@@ -210,16 +209,6 @@ export default function AddPurchase({ setUser }) {
                 onChange={handleChange}
                 className="border rounded-lg px-4 py-2 w-full"
                 required
-              />
-            </div>
-
-            <div>
-              <label className="block mb-2 font-medium">Product Image</label>
-              <input
-                type="file"
-                accept="image/*"
-                onChange={(e) => setImage(e.target.files[0])}
-                className="border rounded-lg px-4 py-2 w-full"
               />
             </div>
 

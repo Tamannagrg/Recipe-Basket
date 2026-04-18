@@ -51,6 +51,25 @@ export default function ViewRecipe({ setUser }) {
 
   const { recipe, categories, ingredients, steps } = recipeData;
 
+  const formatQuantity = (value) => {
+    const num = Number(value);
+  
+    if (isNaN(num)) return value;
+  
+    const rounded = Math.round(num * 100) / 100;
+  
+    const whole = Math.floor(rounded);
+    const decimal = Math.round((rounded - whole) * 100) / 100;
+  
+    if (decimal === 0) return String(whole);
+  
+    if (decimal === 0.25) return whole > 0 ? `${whole} 1/4` : "1/4";
+    if (decimal === 0.5) return whole > 0 ? `${whole} 1/2` : "1/2";
+    if (decimal === 0.75) return whole > 0 ? `${whole} 3/4` : "3/4";
+  
+    return rounded.toString();
+  };
+
   return (
     <div className="min-h-screen bg-orange-50">
       <Sidebar setUser={setUser} />
@@ -196,7 +215,7 @@ export default function ViewRecipe({ setUser }) {
                         {item.ingredient_name}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-700">
-                        {item.quantity}
+                        {formatQuantity(item.quantity)}
                       </td>
                       <td className="px-6 py-4 text-sm text-gray-700">
                         {item.unit}

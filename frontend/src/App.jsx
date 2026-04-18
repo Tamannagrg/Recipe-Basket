@@ -24,8 +24,10 @@ import Inventory from "./pages/admin/Inventory";
 import Purchases from "./pages/admin/Purchases";
 import Suppliers from "./pages/admin/Suppliers";
 import Settings from "./pages/admin/Settings";
-import AdminAccount from "./pages/admin/adminAccount";
-import AdminPassword from "./pages/admin/adminPassword";
+import AdminAccount from "./pages/admin/AdminAccount";
+import AdminPassword from "./pages/admin/AdminPassword";
+import SalesReport from "./pages/admin/SalesReport";
+import PurchaseReport from "./pages/admin/PurchaseReport";
 
 import AddRecipe from "./pages/admin/AddRecipe";
 import EditRecipe from "./pages/admin/EditRecipe";
@@ -33,6 +35,7 @@ import ViewRecipe from "./pages/admin/ViewRecipe";
 import AddPurchase from "./pages/admin/AddPurchase";
 import PaymentSuccess from "./pages/PaymentSuccess";
 import PaymentFailed from "./pages/PaymentFailed";
+import AddSupplier from "./pages/admin/AddSupplier";
 
 axios.defaults.withCredentials = true;
 
@@ -109,11 +112,14 @@ function App() {
         <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
         <Route path="/admin/settings/account" element={<AdminAccount user={user} setUser={setUser} />} />
         <Route path="/admin/settings/password" element={<AdminPassword setUser={setUser} />} />
+        <Route path="/admin/reports/sales" element={<SalesReport/>} />
+        <Route path="/admin/reports/purchase" element={<PurchaseReport/>} />
 
         <Route path="/admin/recipes/add" element={<AddRecipe setUser={setUser} />} />
         <Route path="/admin/recipes/edit/:id" element={<EditRecipe setUser={setUser} />} />
         <Route path="/admin/recipes/view/:id" element={<ViewRecipe setUser={setUser} />} />
         <Route path="/admin/purchases/add" element={<AddPurchase setUser={setUser} />} />
+        <Route path="/admin/suppliers/add" element={<AddSupplier setUser={setUser} />} />
       </Routes>
       {/* <Footer /> */}
     </>

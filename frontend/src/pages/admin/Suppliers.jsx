@@ -1,8 +1,10 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
 export default function Suppliers({ setUser }) {
+  const navigate = useNavigate();
   const [suppliers, setSuppliers] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,11 +25,20 @@ export default function Suppliers({ setUser }) {
   };
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-orange-50">
       <Sidebar setUser={setUser} />
 
       <div className="ml-64 p-6 md:p-8">
-        <h1 className="text-2xl font-bold mb-6">Suppliers</h1>
+        <div className="flex items-center justify-between mb-6">
+          <h1 className="text-2xl font-bold">Suppliers</h1>
+
+          <button
+            onClick={() => navigate("/admin/suppliers/add")}
+            className="bg-orange-500 hover:bg-orange-600 text-white px-5 py-2.5 rounded-lg"
+          >
+            Add New Supplier
+          </button>
+        </div>
 
         <div className="bg-white rounded-xl shadow overflow-hidden">
           {loading ? (
