@@ -51,6 +51,9 @@
   .recipe-card {
     width: 240px;
     text-align: center;
+    display: flex;
+    flex-direction: column;
+    height: 100%; /* important */
   }
   
   .recipe-card img {
@@ -58,12 +61,15 @@
     border-radius: 8px;
   }
   
+  /* Make title take consistent space */
   .recipe-card h3 {
     text-align: left;
     font-family: sans-serif;
-    margin: 10px 0 20px 15px;
+    margin: 10px 15px;
+    flex-grow: 1; /* THIS is the key */
   }
   
+  /* Push button to bottom */
   .recipe-card .view-btn {
     padding: 8px 12px;
     background-color: #ff9900;
@@ -71,6 +77,5 @@
     border: none;
     border-radius: 6px;
     cursor: pointer;
-    display: block;
-    margin: 10px 0 20px 15px;
+    margin: 10px 15px 20px 15px;
   }

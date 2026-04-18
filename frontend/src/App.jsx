@@ -94,7 +94,7 @@ function App() {
           path="/admin/dashboard"
           element={
             user?.role?.toLowerCase() === "admin"
-              ? <AdminDashboard />
+              ? <AdminDashboard setUser={setUser} />
               : <Navigate to="/" />
           }
         />

@@ -80,7 +80,7 @@ export default function Home({ user, setUser }) {
                 <div className="dish-name">Korean Beef Bulgogi</div>
               </div>
               <div className="small-dish">
-                <img src="/src/assets/chickenburrito.jpg" alt="Chicken burrito" />
+                <img src="/src/assets/burritobowl.jpg" alt="Chicken burrito" />
                 <div className="dish-name">Chicken Burrito Bowl</div>
               </div>
               <div className="small-dish">

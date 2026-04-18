@@ -143,6 +143,25 @@ export default function AddRecipe({ setUser }) {
     }));
   };
 
+  const parseQuantityInput = (value) => {
+    if (!value) return "";
+  
+    const trimmed = value.trim();
+  
+    if (/^\d+\/\d+$/.test(trimmed)) {
+      const [a, b] = trimmed.split("/");
+      return (Number(a) / Number(b)).toString();
+    }
+  
+    if (/^\d+\s+\d+\/\d+$/.test(trimmed)) {
+      const [whole, fraction] = trimmed.split(" ");
+      const [a, b] = fraction.split("/");
+      return (Number(whole) + Number(a) / Number(b)).toString();
+    }
+  
+    return trimmed;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
 
@@ -162,7 +181,7 @@ export default function AddRecipe({ setUser }) {
           formData.ingredients.map((item) => ({
             ingredient_id: item.isNew ? null : item.ingredient_id || null,
             ingredient_name: item.isNew ? item.ingredient_name : null,
-            quantity: item.quantity,
+            quantity: parseQuantityInput(item.quantity),
             unit: item.unit,
           }))
         )
@@ -332,7 +351,7 @@ export default function AddRecipe({ setUser }) {
                   )}
 
                   <input
-                    type="number"
+                    type="text"
                     step="0.01"
                     placeholder="Quantity"
                     value={item.quantity}

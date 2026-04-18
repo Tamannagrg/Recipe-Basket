@@ -21,19 +21,32 @@ export default function RecipeDetails({ user, setUser }) {
   // Bumping this counter tells the Navbar to re-fetch the cart badge count
   const [cartRefreshTrigger, setCartRefreshTrigger] = useState(0);
 
-  const adjustQuantity = (quantity) => {
-    const match = quantity?.match(/^([\d.\/]+)\s*(.*)$/);
-    if (!match) return quantity;
-    let [_, numStr, unit] = match;
-    let num;
-    if (numStr.includes("/")) {
-      const [a, b] = numStr.split("/").map(Number);
-      num = a / b;
-    } else {
-      num = parseFloat(numStr);
+  const formatFraction = (num) => {
+    const rounded = Math.round(num * 100) / 100;
+  
+    const fractionMap = {
+      0.25: "1/4",
+      0.5: "1/2",
+      0.75: "3/4",
+    };
+  
+    const whole = Math.floor(rounded);
+    const decimal = Math.round((rounded - whole) * 100) / 100;
+  
+    if (fractionMap[rounded]) return fractionMap[rounded];
+    if (fractionMap[decimal]) {
+      return whole > 0 ? `${whole} ${fractionMap[decimal]}` : fractionMap[decimal];
     }
-    const newNum = (num * servingSize) / 2;
-    return `${newNum} ${unit}`;
+  
+    return rounded.toString();
+  };
+  
+  const adjustQuantity = (quantity) => {
+    const num = Number(quantity);
+    if (isNaN(num)) return quantity;
+  
+    const newNum = (num * servingSize) / Number(recipe.base_servings || 2);
+    return formatFraction(newNum);
   };
 
   useEffect(() => {
@@ -277,8 +290,7 @@ export default function RecipeDetails({ user, setUser }) {
               <ul className="space-y-2 text-gray-700">
                 {ingredients.map((ing, index) => (
                   <li key={index}>
-                    {adjustQuantity(ing.quantity)}
-                    {ing.unit} {ing.ingredient_name}
+                    {adjustQuantity(ing.quantity)} {ing.unit} {ing.ingredient_name}
                   </li>
                 ))}
               </ul>

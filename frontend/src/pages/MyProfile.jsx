@@ -35,6 +35,15 @@ export default function MyProfile({ user, setUser }) {
     confirm_password: "",
   });
 
+  const [passwordErrors, setPasswordErrors] = useState({
+    current_password: "",
+    new_password: [],
+    confirm_password: "",
+    server: "",
+  });
+  
+  const [passwordSuccess, setPasswordSuccess] = useState("");
+
   useEffect(() => {
     if (!user) {
       navigate("/");
@@ -110,10 +119,19 @@ export default function MyProfile({ user, setUser }) {
 
   const handlePasswordChange = (e) => {
     const { name, value } = e.target;
+  
     setPasswordForm((prev) => ({
       ...prev,
       [name]: value,
     }));
+  
+    setPasswordErrors((prev) => ({
+      ...prev,
+      [name]: name === "new_password" ? [] : "",
+      server: "",
+    }));
+  
+    setPasswordSuccess("");
   };
 
   const handleAccountSave = async () => {
@@ -180,31 +198,82 @@ export default function MyProfile({ user, setUser }) {
     }
   };
 
-  const handlePasswordSave = async () => {
-    try {
-      if (passwordForm.new_password !== passwordForm.confirm_password) {
-        return alert("New password and confirm password do not match");
-      }
+  const validatePasswordForm = () => {
+    const newErrors = {
+      current_password: "",
+      new_password: [],
+      confirm_password: "",
+      server: "",
+    };
+  
+    if (
+      !passwordForm.current_password ||
+      !passwordForm.new_password ||
+      !passwordForm.confirm_password
+    ) {
+      newErrors.current_password = "All password fields are required";
+    }
+  
+    if (passwordForm.new_password.length < 6) {
+      newErrors.new_password.push("Must be at least 6 characters");
+    }
+  
+    if (!/\d/.test(passwordForm.new_password)) {
+      newErrors.new_password.push("Must include at least one number");
+    }
+  
+    if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\];'/+=`~]/.test(passwordForm.new_password)) {
+      newErrors.new_password.push("Must include a special character (@, #, etc.)");
+    }
+  
+    if (passwordForm.new_password !== passwordForm.confirm_password) {
+      newErrors.confirm_password = "Passwords do not match";
+    }
+  
+    setPasswordErrors(newErrors);
+  
+    return (
+      !newErrors.current_password &&
+      newErrors.new_password.length === 0 &&
+      !newErrors.confirm_password
+    );
+  };
 
-      await axios.put(
+  const handlePasswordSave = async () => {
+    const isValid = validatePasswordForm();
+    if (!isValid) return;
+  
+    try {
+      setPasswordErrors({
+        current_password: "",
+        new_password: [],
+        confirm_password: "",
+        server: "",
+      });
+      setPasswordSuccess("");
+  
+      const res = await axios.put(
         "http://localhost:8000/api/profile/password",
         passwordForm,
         {
           withCredentials: true,
         }
       );
-
+  
       setPasswordForm({
         current_password: "",
         new_password: "",
         confirm_password: "",
       });
-
+  
+      setPasswordSuccess(res.data.message || "Password changed successfully");
       setPasswordEdit(false);
-      alert("Password changed successfully");
     } catch (err) {
       console.error("Failed to change password:", err);
-      alert(err.response?.data?.message || "Failed to change password");
+      setPasswordErrors((prev) => ({
+        ...prev,
+        server: err.response?.data?.message || "Failed to change password",
+      }));
     }
   };
 
@@ -238,6 +307,13 @@ export default function MyProfile({ user, setUser }) {
       new_password: "",
       confirm_password: "",
     });
+    setPasswordErrors({
+      current_password: "",
+      new_password: [],
+      confirm_password: "",
+      server: "",
+    });
+    setPasswordSuccess("");
   };
 
   const [showPassword, setShowPassword] = useState({
@@ -468,6 +544,18 @@ export default function MyProfile({ user, setUser }) {
                     Change Password
                   </h2>
 
+                  {passwordSuccess && (
+                    <div className="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
+                      {passwordSuccess}
+                    </div>
+                  )}
+
+                  {passwordErrors.server && (
+                    <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
+                      {passwordErrors.server}
+                    </div>
+                  )}
+
                   {!passwordEdit ? (
                     <button
                       onClick={() => setPasswordEdit(true)}
@@ -502,6 +590,11 @@ export default function MyProfile({ user, setUser }) {
                         </span>
                       </div>
                     </div>
+                    {passwordErrors.current_password && (
+                      <p className="text-red-500 text-sm mt-2">
+                        {passwordErrors.current_password}
+                      </p>
+                    )}
 
                     <div>
                       <label className="block text-sm font-medium text-gray-600 mb-1">
@@ -524,6 +617,13 @@ export default function MyProfile({ user, setUser }) {
                         </span>
                       </div>
                     </div>
+                    {passwordErrors.new_password.length > 0 && (
+                      <ul className="text-red-500 text-sm mt-2 space-y-1">
+                        {passwordErrors.new_password.map((err, index) => (
+                          <li key={index}>• {err}</li>
+                        ))}
+                      </ul>
+                    )}
 
                     <div>
                       <label className="block text-sm font-medium text-gray-600 mb-1">
@@ -546,6 +646,11 @@ export default function MyProfile({ user, setUser }) {
                         </span>
                       </div>
                     </div>
+                    {passwordErrors.confirm_password && (
+                      <p className="text-red-500 text-sm mt-2">
+                        {passwordErrors.confirm_password}
+                      </p>
+                    )}
 
                     <div className="flex gap-3 pt-2">
                       <button
