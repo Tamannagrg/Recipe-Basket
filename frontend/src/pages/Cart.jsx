@@ -544,7 +544,37 @@ export default function CartPage({ user, setUser }) {
         setRecipeRemoveError("No ingredients found for this recipe.");
         return;
       }
-  
+
+      // GUEST USER
+      if (!user) {
+        const updatedGuestItems = items
+          .map((item) => {
+            const remainingRecipes = (item.linked_recipes || []).filter(
+              (r) => Number(r.recipe_id) !== Number(recipeToRemove.recipe_id)
+            );
+
+            // if this ingredient no longer belongs to any recipe, remove it completely
+            if (remainingRecipes.length === 0) {
+              return null;
+            }
+
+            return {
+              ...item,
+              linked_recipes: remainingRecipes,
+            };
+          })
+          .filter(Boolean);
+
+        updateGuestCartItems(updatedGuestItems);
+        setItems(updatedGuestItems);
+        setTotalPrice(calculateGuestCartTotal(updatedGuestItems));
+        setRecipeToRemove(null);
+        setRecipeRemoveError("");
+        setCartRefreshTrigger((prev) => prev + 1);
+        return;
+      }
+
+      // LOGGED-IN USER
       await Promise.all(
         affectedItems.map((item) =>
           axios.post("http://localhost:8000/api/cart/remove-recipe-link", {

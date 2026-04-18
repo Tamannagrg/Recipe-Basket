@@ -84,9 +84,14 @@ export const mergeRecipeLinkRemoval = (items, cart_item_id, recipe_id) => {
       (r) => Number(r.recipe_id) !== Number(recipe_id)
     );
 
+    if (updatedRecipes.length === 0) {
+      return null;
+    }
+
     return {
       ...item,
       linked_recipes: updatedRecipes,
     };
-  });
+  })
+  .filter(Boolean);
 };
