@@ -7,6 +7,7 @@ import Register from "./pages/Register";
 import Recipes from "./pages/Recipes";
 import Categories from "./pages/Categories";
 import About from "./pages/About";
+import ContactUs from "./pages/ContactUs";
 import RecipeDetails from "./pages/RecipeDetails";
 import CartPage from "./pages/Cart";
 import Profile from "./pages/MyProfile";
@@ -23,6 +24,7 @@ import OrderDetails from "./pages/admin/OrderDetails";
 import Inventory from "./pages/admin/Inventory";
 import Purchases from "./pages/admin/Purchases";
 import Suppliers from "./pages/admin/Suppliers";
+import SupportRequests from "./pages/admin/SupportRequests";
 import Settings from "./pages/admin/Settings";
 import AdminAccount from "./pages/admin/AdminAccount";
 import AdminPassword from "./pages/admin/AdminPassword";
@@ -80,6 +82,7 @@ function App() {
         <Route path="/recipes" element={<Recipes user={user} setUser={setUser}/>} />
         <Route path="/categories" element={<Categories user={user} setUser={setUser}/>} />
         <Route path="/about" element={<About user={user} setUser={setUser}/>} />
+        <Route path="/contact" element={<ContactUs user={user} setUser={setUser}/>} />
         <Route path="/recipes/:id" element={<RecipeDetails user={user} setUser={setUser}/>} />
         <Route path="/cart" element={<CartPage user={user} setUser={setUser}/>} />
         <Route path="/checkout" element={<Checkout user={user} setUser={setUser}/>} />
@@ -109,6 +112,7 @@ function App() {
         <Route path="/admin/inventory" element={<Inventory setUser={setUser} />} />
         <Route path="/admin/purchases" element={<Purchases setUser={setUser} />} />
         <Route path="/admin/suppliers" element={<Suppliers setUser={setUser} />} />
+        <Route path="/admin/contact-messages" element={<SupportRequests setUser={setUser} />} />
         <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
         <Route path="/admin/settings/account" element={<AdminAccount user={user} setUser={setUser} />} />
         <Route path="/admin/settings/password" element={<AdminPassword setUser={setUser} />} />

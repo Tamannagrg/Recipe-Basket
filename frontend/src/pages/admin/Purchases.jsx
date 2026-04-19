@@ -202,7 +202,7 @@ export default function Purchases({ setUser }) {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
                           <button
                             onClick={() => handleEditClick(purchase)}
-                            className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded"
+                            className="bg-[#53D769] hover:bg-green-600  text-white px-3 py-1 rounded"
                           >
                             Edit
                           </button>
@@ -313,7 +313,7 @@ export default function Purchases({ setUser }) {
                             <div className="flex gap-3 mt-4">
                               <button
                                 onClick={() => handleSaveEdit(purchase.purchase_id)}
-                                className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg"
+                                className="bg-blue-400 hover:bg-blue-500 text-white px-4 py-2 rounded-lg"
                               >
                                 Save
                               </button>
@@ -337,7 +337,7 @@ export default function Purchases({ setUser }) {
         </div>
 
         {!loading && purchases.length > 0 && (
-          <div className="shrink-0 pt-4 flex items-center justify-end gap-3">
+          <div className="shrink-0 pt-4 flex items-center justify-end gap-2 bg-white">
             <button
               onClick={handlePrevious}
               disabled={currentPage === 1}

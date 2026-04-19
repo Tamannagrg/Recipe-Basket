@@ -236,7 +236,7 @@ export default function AdminPassword({ setUser }) {
               <button
                 onClick={handleSave}
                 disabled={saving}
-                className="bg-orange-500 hover:bg-orange-600 text-white px-6 py-3 rounded-lg disabled:opacity-60"
+                className="bg-blue-400 hover:bg-blue-500 text-white px-6 py-3 rounded-lg disabled:opacity-60"
               >
                 {saving ? "Saving..." : "Save Changes"}
               </button>

@@ -204,7 +204,7 @@ export default function PurchaseReport({ setUser }) {
               className={`px-4 py-2 rounded-lg text-white shadow-sm ${
                 report.purchases.length === 0
                   ? "bg-gray-400 cursor-not-allowed"
-                  : "bg-green-500 hover:bg-green-600"
+                  : "bg-[#53D769] hover:bg-green-600"
               }`}
             >
               Export CSV

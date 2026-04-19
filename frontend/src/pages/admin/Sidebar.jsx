@@ -25,6 +25,7 @@ export default function Sidebar({ setUser }) {
     { name: "Inventory", path: "/admin/inventory" },
     { name: "Purchases", path: "/admin/purchases" },
     { name: "Suppliers", path: "/admin/suppliers" },
+    { name: "Support Requests", path: "/admin/contact-messages" },
   ];
 
   const handleLogout = async () => {
@@ -35,7 +36,9 @@ export default function Sidebar({ setUser }) {
         { withCredentials: true }
       );
 
-      if (setUser) setUser(null);
+      if (setUser) {
+        setUser(null);
+      }
 
       localStorage.removeItem("user");
       sessionStorage.removeItem("user");

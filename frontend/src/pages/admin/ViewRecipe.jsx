@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
+import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
 export default function ViewRecipe({ setUser }) {
@@ -78,16 +79,17 @@ export default function ViewRecipe({ setUser }) {
         <div className="flex justify-between items-center mb-6">
             {/* Left arrow */}
             <button
-                onClick={() => navigate("/admin/recipes")}
-                className="text-gray-700 text-xl font-bold cursor-pointer hover:text-black"
+              type="button"
+              onClick={() => navigate("/admin/recipes")}
+              className="p-2 rounded-full hover:bg-orange-100 text-gray-600 hover:text-orange-500 transition"
             >
-                ←
+              <FaArrowLeft className="text-base" />
             </button>
 
             {/* Right side button */}
             <button
                 onClick={() => navigate(`/admin/recipes/edit/${recipe.recipe_id}`)}
-                className="bg-green-600 text-white px-4 py-2 rounded-lg"
+                className="bg-[#53D769] text-white px-4 py-2 rounded-lg"
             >
                 Edit Recipe
             </button>

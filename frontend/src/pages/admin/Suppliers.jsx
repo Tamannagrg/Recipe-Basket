@@ -25,12 +25,12 @@ export default function Suppliers({ setUser }) {
   };
 
   return (
-    <div className="min-h-screen bg-orange-50">
+    <div className="min-h-screen">
       <Sidebar setUser={setUser} />
 
-      <div className="ml-64 p-6 md:p-8">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold">Suppliers</h1>
+      <div className="ml-64 h-screen flex flex-col p-6 md:p-8">
+        <div className="flex items-center justify-between mb-6 shrink-0">
+          <h1 className="text-4xl font-bold">Suppliers</h1>
 
           <button
             onClick={() => navigate("/admin/suppliers/add")}
@@ -40,33 +40,60 @@ export default function Suppliers({ setUser }) {
           </button>
         </div>
 
-        <div className="bg-white rounded-xl shadow overflow-hidden">
-          {loading ? (
-            <p className="p-6">Loading suppliers...</p>
-          ) : suppliers.length === 0 ? (
-            <p className="p-6">No suppliers found.</p>
-          ) : (
-            <table className="w-full text-left">
-              <thead className="bg-orange-100">
+        <div className="flex-1 min-h-0 overflow-y-auto">
+          <div className="overflow-x-auto bg-white shadow-md rounded-lg">
+            <table className="min-w-full divide-y divide-gray-200">
+              <thead className="bg-orange-100 sticky top-0 z-10">
                 <tr>
-                  <th className="px-6 py-3">ID</th>
-                  <th className="px-6 py-3">Supplier Name</th>
-                  <th className="px-6 py-3">Phone</th>
-                  <th className="px-6 py-3">Address</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    ID
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    Supplier Name
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    Phone
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider">
+                    Address
+                  </th>
                 </tr>
               </thead>
-              <tbody>
-                {suppliers.map((supplier) => (
-                  <tr key={supplier.supplier_id} className="border-t">
-                    <td className="px-6 py-4">{supplier.supplier_id}</td>
-                    <td className="px-6 py-4">{supplier.supplier_name}</td>
-                    <td className="px-6 py-4">{supplier.phone}</td>
-                    <td className="px-6 py-4">{supplier.address}</td>
+
+              <tbody className="bg-white divide-y divide-gray-200">
+                {loading ? (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-4 text-center text-gray-500">
+                      Loading suppliers...
+                    </td>
                   </tr>
-                ))}
+                ) : suppliers.length === 0 ? (
+                  <tr>
+                    <td colSpan="4" className="px-6 py-4 text-center text-gray-500">
+                      No suppliers found.
+                    </td>
+                  </tr>
+                ) : (
+                  suppliers.map((supplier) => (
+                    <tr key={supplier.supplier_id} className="hover:bg-orange-50">
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        {supplier.supplier_id}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        {supplier.supplier_name}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        {supplier.phone}
+                      </td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
+                        {supplier.address}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
-          )}
+          </div>
         </div>
       </div>
     </div>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
 export default function AddPurchase({ setUser }) {
@@ -136,7 +137,17 @@ export default function AddPurchase({ setUser }) {
       <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8 p-8">
-        <h1 className="text-2xl font-bold mb-6">Add Purchase</h1>
+        <div className="flex items-center gap-3 mb-6">
+          <button
+            type="button"
+            onClick={() => navigate("/admin/purchases")}
+            className="p-2 rounded-full hover:bg-orange-100 text-gray-600 hover:text-orange-500 transition"
+          >
+            <FaArrowLeft className="text-base" />
+          </button>
+
+          <h1 className="text-2xl font-bold">Add Purchase</h1>
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
           <div className="bg-white rounded-xl shadow p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -329,7 +340,7 @@ export default function AddPurchase({ setUser }) {
             <button
               type="submit"
               disabled={loading}
-              className="bg-green-600 text-white px-6 py-3 rounded-lg"
+              className="bg-blue-400 text-white px-6 py-3 rounded-lg"
             >
               {loading ? "Saving..." : "Save Purchase"}
             </button>

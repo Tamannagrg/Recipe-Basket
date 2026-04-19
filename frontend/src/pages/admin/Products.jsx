@@ -203,7 +203,7 @@ export default function Products({ setUser }) {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
                           <button
                             onClick={() => handleEditClick(product.product_id)}
-                            className="bg-blue-500 hover:bg-blue-600 text-white px-3 py-1 rounded"
+                            className="bg-[#53D769] hover:bg-green-600  text-white px-3 py-1 rounded"
                           >
                             Edit Image
                           </button>
@@ -230,7 +230,7 @@ export default function Products({ setUser }) {
                                 <button
                                   onClick={() => handleSaveImage(product.product_id)}
                                   disabled={savingImage}
-                                  className="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg"
+                                  className="bg-blue-400 hover:bg-blue-500 text-white px-4 py-2 rounded-lg"
                                 >
                                   {savingImage ? "Saving..." : "Save Image"}
                                 </button>

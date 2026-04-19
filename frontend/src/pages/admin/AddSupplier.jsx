@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
 function CustomModal({
@@ -298,17 +299,17 @@ export default function AddSupplier({ setUser }) {
       <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
-        <div className="flex items-center justify-between mb-6">
-          <h1 className="text-2xl font-bold">Add Supplier</h1>
+      <div className="flex items-center gap-3 mb-6">
+        <button
+          type="button"
+          onClick={() => navigate("/admin/suppliers")}
+          className="p-2 rounded-full hover:bg-orange-100 text-gray-600 hover:text-orange-500 transition"
+        >
+          <FaArrowLeft className="text-base" />
+        </button>
 
-          <button
-            type="button"
-            onClick={() => navigate("/admin/suppliers")}
-            className="bg-gray-300 hover:bg-gray-400 text-gray-800 px-5 py-2.5 rounded-lg"
-          >
-            Back
-          </button>
-        </div>
+        <h1 className="text-2xl font-bold">Add Supplier</h1>
+      </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
           {/* Supplier Details */}
@@ -515,7 +516,7 @@ export default function AddSupplier({ setUser }) {
             <button
               type="submit"
               disabled={loading}
-              className="bg-green-600 hover:bg-green-700 text-white px-6 py-3 rounded-lg"
+              className="bg-blue-400 hover:bg-blue-500 text-white px-6 py-3 rounded-lg"
             >
               {loading ? "Saving..." : "Save Supplier & Purchases"}
             </button>

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import axios from "axios";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
+import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
 export default function OrderDetails({ setUser }) {
@@ -198,11 +199,11 @@ export default function OrderDetails({ setUser }) {
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <button
+          type="button"
           onClick={handleBack}
-          className="mb-6 inline-flex items-center gap-2 text-slate-700 hover:text-slate-900 text-sm font-medium mt-7 ml-15"
+          className="p-2 rounded-full hover:bg-orange-100 text-gray-600 hover:text-orange-500 transition"
         >
-          <span className="text-lg">←</span>
-          <span>Back to Orders</span>
+          <FaArrowLeft className="text-base" />
         </button>
 
         <div className="m-15 mt-5">

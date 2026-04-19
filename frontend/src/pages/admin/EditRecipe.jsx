@@ -292,7 +292,7 @@ export default function EditRecipe({ setUser }) {
                 <button
                   type="button"
                   onClick={() => setShowImageUpload(true)}
-                  className="bg-blue-500 hover:bg-blue-600 text-white px-4 py-2 rounded-lg"
+                  className="bg-blue-400 hover:bg-blue-600 text-white px-4 py-2 rounded-lg"
                 >
                   Change Image
                 </button>
@@ -411,7 +411,7 @@ export default function EditRecipe({ setUser }) {
                   <button
                     type="button"
                     onClick={() => removeIngredientRow(index)}
-                    className="bg-red-500 text-white px-3 py-2 rounded-lg"
+                    className="bg-red-400 text-white px-3 py-2 rounded-lg"
                     disabled={formData.ingredients.length === 1}
                   >
                     Remove
@@ -447,7 +447,7 @@ export default function EditRecipe({ setUser }) {
                   <button
                     type="button"
                     onClick={() => removeStepRow(index)}
-                    className="bg-red-500 text-white px-3 py-2 rounded-lg"
+                    className="bg-red-400 text-white px-3 py-2 rounded-lg"
                     disabled={formData.steps.length === 1}
                   >
                     Remove
@@ -461,7 +461,7 @@ export default function EditRecipe({ setUser }) {
             <button
               type="submit"
               disabled={saving}
-              className="bg-green-600 text-white px-6 py-3 rounded-lg"
+              className="bg-blue-400 text-white px-6 py-3 rounded-lg"
             >
               {saving ? "Updating..." : "Update Recipe"}
             </button>

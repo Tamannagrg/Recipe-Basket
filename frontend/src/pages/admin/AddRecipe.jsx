@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axios from "axios";
+import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
 export default function AddRecipe({ setUser }) {
@@ -227,7 +228,17 @@ export default function AddRecipe({ setUser }) {
       <Sidebar setUser={setUser} />
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
-        <h1 className="text-4xl font-bold mb-6">Add Recipe</h1>
+        <div className="flex items-center gap-3 mb-6">
+            <button
+              type="button"
+              onClick={() => navigate("/admin/recipes")}
+              className="p-2 rounded-full hover:bg-orange-100 text-gray-600 hover:text-orange-500 transition"
+            >
+              <FaArrowLeft className="text-base" />
+            </button>
+
+            <h1 className="text-2xl font-bold">Add Recipe</h1>
+          </div>
 
         <form onSubmit={handleSubmit} className="space-y-8">
           <div className="bg-white rounded-xl shadow p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -372,7 +383,7 @@ export default function AddRecipe({ setUser }) {
                   <button
                     type="button"
                     onClick={() => removeIngredientRow(index)}
-                    className="bg-red-500 text-white px-3 py-2 rounded-lg"
+                    className="bg-red-400 text-white px-3 py-2 rounded-lg"
                     disabled={formData.ingredients.length === 1}
                   >
                     Remove
@@ -408,7 +419,7 @@ export default function AddRecipe({ setUser }) {
                   <button
                     type="button"
                     onClick={() => removeStepRow(index)}
-                    className="bg-red-500 text-white px-3 py-2 rounded-lg"
+                    className="bg-red-400 text-white px-3 py-2 rounded-lg"
                     disabled={formData.steps.length === 1}
                   >
                     Remove
@@ -422,7 +433,7 @@ export default function AddRecipe({ setUser }) {
             <button
               type="submit"
               disabled={loading}
-              className="bg-green-600 text-white px-6 py-3 rounded-lg"
+              className="bg-blue-400 text-white px-6 py-3 rounded-lg"
             >
               {loading ? "Saving..." : "Save Recipe"}
             </button>
