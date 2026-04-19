@@ -18,6 +18,7 @@ import supplierRoutes from "./routes/suppliers.js";
 import adminPurchasesRoutes from "./routes/adminPurchases.js";
 import adminProductsRoutes from "./routes/adminProducts.js";
 import adminOrdersRoutes from "./routes/adminOrders.js";
+import reportRoutes from "./routes/reports.js";
 
 import esewaRoutes from "./routes/esewa.js";
 
@@ -50,6 +51,7 @@ app.use("/api/admin", adminRecipesRoutes);
 app.use("/api/admin", adminPurchasesRoutes);
 app.use("/api/admin", adminProductsRoutes);
 app.use("/api/admin", adminOrdersRoutes);
+app.use("/api/admin", reportRoutes);
 
 app.use("/api/suppliers", supplierRoutes);
 app.use("/api", esewaRoutes);

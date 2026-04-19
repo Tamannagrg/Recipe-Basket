@@ -23,8 +23,6 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* HERO */
-
-
 .hero {
   position: relative;
   background: url("/src/assets/cutting-board.jpg") center/cover no-repeat;
@@ -297,51 +295,3 @@ h1, h2, h3, h4, h5, h6 {
 .view-btn:hover {
   opacity: 0.9;
 }
-
-/* FOOTER */
-
-/* .footer {
-  background: #fff;
-  padding: 60px 80px;
-}
-
-.footer-line {
-  border: none;
-  height: 1px;
-  background: #eee;
-  margin-bottom: 40px;
-}
-
-.footer-content {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-
-.footer-logo {
-  font-size: 35px;
-  font-weight: bold;
-  color: #ff6600;
-  margin-bottom: 15px;
-}
-
-.follow-text {
-  font-size: 20px;
-  margin-bottom: 20px;
-  color: #444;
-}
-
-.social-icons {
-  display: flex;
-  gap: 25px;
-}
-
-.social-icons svg {
-  font-size: 26px;
-  cursor: pointer;
-  transition: transform 0.3s ease;
-}
-
-.social-icons svg:hover {
-  transform: scale(1.2);
-} */
