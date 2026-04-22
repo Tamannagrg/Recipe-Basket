@@ -4,7 +4,44 @@ import axios from "axios";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
-import { getGuestCart, updateGuestCartItems, calculateGuestCartTotal, } from "../utils/guestCart";
+import {
+  getGuestCart,
+  updateGuestCartItems,
+  calculateGuestCartTotal,
+} from "../utils/guestCart";
+
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const buttonColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${buttonColor} text-white px-5 py-2 rounded-lg`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Switch Modal
 function SwitchModal({ item, onClose, onSwitch }) {
@@ -109,7 +146,7 @@ function CartItemRow({
     } else {
       onDecrease(item.cart_item_id);
     }
-  }
+  };
 
   return (
     <div
@@ -123,13 +160,13 @@ function CartItemRow({
         <div className="w-16 h-16 rounded-lg overflow-hidden bg-gray-100 shrink-0">
           {item.image ? (
             <img
-            src={
-              item.image
-                ? item.image.startsWith("http")
-                  ? item.image
-                  : `http://localhost:8000${item.image}`
-                : "/placeholder.png"
-            } 
+              src={
+                item.image
+                  ? item.image.startsWith("http")
+                    ? item.image
+                    : `http://localhost:8000${item.image}`
+                  : "/placeholder.png"
+              }
               alt={item.ingredient_name}
               className="w-full h-full object-cover"
             />
@@ -158,9 +195,14 @@ function CartItemRow({
       {!isInactive && (
         <div className="text-right shrink-0">
           <p className="font-semibold text-gray-800">
-            Rs. {(Number(item.price ?? 0) * Number(item.quantity ?? 0)).toFixed(2)}
+            Rs.{" "}
+            {(
+              Number(item.price ?? 0) * Number(item.quantity ?? 0)
+            ).toFixed(2)}
           </p>
-          <p className="text-xs text-gray-400">Rs. {Number(item.price ?? 0).toFixed(2)} each</p>
+          <p className="text-xs text-gray-400">
+            Rs. {Number(item.price ?? 0).toFixed(2)} each
+          </p>
         </div>
       )}
 
@@ -279,6 +321,20 @@ export default function CartPage({ user, setUser }) {
 
   const [cartRefreshTrigger, setCartRefreshTrigger] = useState(0);
 
+  const [modal, setModal] = useState({
+    open: false,
+    message: "",
+    type: "info",
+  });
+
+  const openModal = (message, type = "info") => {
+    setModal({ open: true, message, type });
+  };
+
+  const closeModal = () => {
+    setModal({ open: false, message: "", type: "info" });
+  };
+
   const handleClearCart = async () => {
     try {
       if (!user) {
@@ -288,11 +344,11 @@ export default function CartPage({ user, setUser }) {
         setCartRefreshTrigger((prev) => prev + 1);
         return;
       }
-  
+
       await axios.post("http://localhost:8000/api/cart/clear", {
         cart_id: cartId,
       });
-  
+
       setItems([]);
       setTotalPrice(0);
       setCartRefreshTrigger((prev) => prev + 1);
@@ -304,8 +360,7 @@ export default function CartPage({ user, setUser }) {
   const fetchCart = async () => {
     try {
       setLoading(true);
-  
-      // GUEST CART
+
       if (!user) {
         const guestItems = getGuestCart();
         setCartId(null);
@@ -313,17 +368,16 @@ export default function CartPage({ user, setUser }) {
         setTotalPrice(calculateGuestCartTotal(guestItems));
         return;
       }
-  
-      // USER CART
+
       const cartRes = await axios.post("http://localhost:8000/api/cart", {
         user_id: user.user_id,
       });
-  
+
       const cid = Number(cartRes.data.cart_id);
       setCartId(cid);
-  
+
       const res = await axios.get(`http://localhost:8000/api/cart/${cid}`);
-  
+
       setItems(res.data.items || []);
       setTotalPrice(Number(res.data.total_price) || 0);
     } catch (err) {
@@ -349,24 +403,26 @@ export default function CartPage({ user, setUser }) {
               }
             : item
         );
-  
+
         updateGuestCartItems(updated);
         setItems(updated);
         setTotalPrice(calculateGuestCartTotal(updated));
         setCartRefreshTrigger((prev) => prev + 1);
         return;
       }
-  
+
       await axios.post("http://localhost:8000/api/cart/increase", {
         cart_item_id,
         amount: 1,
       });
-  
+
       setCartRefreshTrigger((prev) => prev + 1);
       fetchCart();
     } catch (err) {
       if (err.response?.data?.error === "Not enough stock available") {
-        alert("Sorry, no more stock available for this item.");
+        openModal("Sorry, no more stock available for this item.", "error");
+      } else {
+        console.error("Increase error:", err);
       }
     }
   };
@@ -376,28 +432,28 @@ export default function CartPage({ user, setUser }) {
       if (!user) {
         const updated = items.map((item) => {
           if (item.cart_item_id !== cart_item_id) return item;
-  
+
           const newQty = item.quantity - 1;
-  
+
           if (newQty <= 0) {
             return { ...item, quantity: 0, is_active: false };
           }
-  
+
           return { ...item, quantity: newQty };
         });
-  
+
         updateGuestCartItems(updated);
         setItems(updated);
         setTotalPrice(calculateGuestCartTotal(updated));
         setCartRefreshTrigger((prev) => prev - 1);
         return;
       }
-  
+
       await axios.post("http://localhost:8000/api/cart/decrease", {
         cart_item_id,
         amount: 1,
       });
-  
+
       setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
     } catch (err) {
@@ -413,21 +469,21 @@ export default function CartPage({ user, setUser }) {
             ? { ...item, is_active: false, quantity: 0 }
             : item
         );
-  
+
         updateGuestCartItems(updated);
         setItems(updated);
         setTotalPrice(calculateGuestCartTotal(updated));
         setCartRefreshTrigger((prev) => prev + 1);
         return;
       }
-  
+
       setItems((prevItems) => {
         const updated = prevItems.map((item) =>
           item.cart_item_id === cart_item_id
             ? { ...item, is_active: false, quantity: 0 }
             : item
         );
-  
+
         const newTotal = updated
           .filter(
             (item) =>
@@ -437,13 +493,13 @@ export default function CartPage({ user, setUser }) {
             (sum, item) => sum + Number(item.price) * Number(item.quantity),
             0
           );
-  
+
         setTotalPrice(newTotal);
         return updated;
       });
-  
+
       setCartRefreshTrigger((prev) => prev + 1);
-  
+
       await axios.post("http://localhost:8000/api/cart/remove", {
         cart_item_id,
       });
@@ -454,7 +510,7 @@ export default function CartPage({ user, setUser }) {
 
   const handleSwitch = async (new_product_id) => {
     if (!switchingItem) return;
-  
+
     try {
       if (!user) {
         const productRes = await axios.get(
@@ -462,17 +518,17 @@ export default function CartPage({ user, setUser }) {
             switchingItem.ingredient_name
           )}`
         );
-  
+
         const newProduct = (productRes.data || []).find(
           (p) => Number(p.product_id) === Number(new_product_id)
         );
-  
+
         if (!newProduct) return;
-  
+
         const stockRes = await axios.get(
           `http://localhost:8000/api/products/stock/${new_product_id}`
         );
-  
+
         const updated = items.map((item) =>
           item.cart_item_id === switchingItem.cart_item_id
             ? {
@@ -485,7 +541,7 @@ export default function CartPage({ user, setUser }) {
               }
             : item
         );
-  
+
         updateGuestCartItems(updated);
         setItems(updated);
         setTotalPrice(calculateGuestCartTotal(updated));
@@ -493,12 +549,12 @@ export default function CartPage({ user, setUser }) {
         setCartRefreshTrigger((prev) => prev - 1);
         return;
       }
-  
+
       await axios.post("http://localhost:8000/api/cart/switch", {
         cart_item_id: switchingItem.cart_item_id,
         new_product_id,
       });
-  
+
       setSwitchingItem(null);
       setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
@@ -513,12 +569,12 @@ export default function CartPage({ user, setUser }) {
         handleDecrease(sharedItem.cart_item_id);
         return;
       }
-  
+
       await axios.post("http://localhost:8000/api/cart/decrease", {
         cart_item_id: sharedItem.cart_item_id,
         amount: 1,
       });
-  
+
       setCartRefreshTrigger((prev) => prev - 1);
       fetchCart();
     } catch (err) {
@@ -528,24 +584,22 @@ export default function CartPage({ user, setUser }) {
 
   const handleRemoveRecipe = async () => {
     if (!recipeToRemove?.recipe_id) return;
-  
+
     try {
       setRemovingRecipe(true);
       setRecipeRemoveError("");
-  
-      // remove recipe link from BOTH active and inactive items
+
       const affectedItems = items.filter((item) =>
         (item.linked_recipes || []).some(
           (r) => Number(r.recipe_id) === Number(recipeToRemove.recipe_id)
         )
       );
-  
+
       if (affectedItems.length === 0) {
         setRecipeRemoveError("No ingredients found for this recipe.");
         return;
       }
 
-      // GUEST USER
       if (!user) {
         const updatedGuestItems = items
           .map((item) => {
@@ -553,7 +607,6 @@ export default function CartPage({ user, setUser }) {
               (r) => Number(r.recipe_id) !== Number(recipeToRemove.recipe_id)
             );
 
-            // if this ingredient no longer belongs to any recipe, remove it completely
             if (remainingRecipes.length === 0) {
               return null;
             }
@@ -574,7 +627,6 @@ export default function CartPage({ user, setUser }) {
         return;
       }
 
-      // LOGGED-IN USER
       await Promise.all(
         affectedItems.map((item) =>
           axios.post("http://localhost:8000/api/cart/remove-recipe-link", {
@@ -583,7 +635,7 @@ export default function CartPage({ user, setUser }) {
           })
         )
       );
-  
+
       setRecipeToRemove(null);
       setRecipeRemoveError("");
       setCartRefreshTrigger((prev) => prev + 1);
@@ -831,7 +883,10 @@ export default function CartPage({ user, setUser }) {
                           </span>
                         </span>
                         <span className="font-medium shrink-0">
-                          Rs. {(Number(item.price) * Number(item.quantity)).toFixed(2)}
+                          Rs.{" "}
+                          {(
+                            Number(item.price) * Number(item.quantity)
+                          ).toFixed(2)}
                         </span>
                       </div>
                     ))}
@@ -940,6 +995,13 @@ export default function CartPage({ user, setUser }) {
           </div>
         </div>
       )}
+
+      <CustomModal
+        isOpen={modal.open}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
 
       <Footer />
     </>

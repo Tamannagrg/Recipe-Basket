@@ -2,14 +2,47 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
-import { useNavigate, useLocation} from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
+
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const buttonColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${buttonColor} text-white px-5 py-2 rounded-lg`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 export default function MyOrders({ user, setUser }) {
   const navigate = useNavigate();
   const location = useLocation();
 
   const priorityCancelledOrderIds =
-  location.state?.priorityCancelledOrderIds || [];
+    location.state?.priorityCancelledOrderIds || [];
 
   const autoExpandOrderId = location.state?.autoExpandOrderId || null;
 
@@ -24,6 +57,20 @@ export default function MyOrders({ user, setUser }) {
   const [cancelModalOpen, setCancelModalOpen] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState(null);
   const [cancelLoading, setCancelLoading] = useState(false);
+
+  const [modal, setModal] = useState({
+    open: false,
+    message: "",
+    type: "info",
+  });
+
+  const openModal = (message, type = "info") => {
+    setModal({ open: true, message, type });
+  };
+
+  const closeModal = () => {
+    setModal({ open: false, message: "", type: "info" });
+  };
 
   useEffect(() => {
     if (!user) {
@@ -40,20 +87,20 @@ export default function MyOrders({ user, setUser }) {
       const res = await axios.get(
         `http://localhost:8000/api/orders/user/${user.user_id}`
       );
-  
+
       const fetchedOrders = res.data || [];
-  
+
       const sortedOrders = [...fetchedOrders].sort((a, b) => {
         const aPriority = priorityCancelledOrderIds.includes(a.order_id) ? 1 : 0;
         const bPriority = priorityCancelledOrderIds.includes(b.order_id) ? 1 : 0;
-  
+
         if (aPriority !== bPriority) {
           return bPriority - aPriority;
         }
-  
+
         return new Date(b.created_at) - new Date(a.created_at);
       });
-  
+
       setOrders(sortedOrders);
     } catch (err) {
       console.error("Error fetching orders:", err);
@@ -65,12 +112,12 @@ export default function MyOrders({ user, setUser }) {
   const fetchOrderDetailsAndExpand = async (order_id) => {
     try {
       const res = await axios.get(`http://localhost:8000/api/orders/${order_id}`);
-  
+
       setOrderDetails((prev) => ({
         ...prev,
         [order_id]: res.data,
       }));
-  
+
       setExpandedOrderId(order_id);
     } catch (err) {
       console.error("Error fetching priority order details:", err);
@@ -78,7 +125,12 @@ export default function MyOrders({ user, setUser }) {
   };
 
   useEffect(() => {
-    if (!loading && autoExpandOrderId && orders.length > 0 && !orderDetails[autoExpandOrderId]) {
+    if (
+      !loading &&
+      autoExpandOrderId &&
+      orders.length > 0 &&
+      !orderDetails[autoExpandOrderId]
+    ) {
       fetchOrderDetailsAndExpand(autoExpandOrderId);
     }
   }, [loading, autoExpandOrderId, orders]);
@@ -100,12 +152,12 @@ export default function MyOrders({ user, setUser }) {
       setExpandedOrderId(order_id);
     } catch (err) {
       console.error("Error fetching order details:", err);
-      alert("Failed to fetch order details");
+      openModal("Failed to fetch order details", "error");
     }
   };
 
   const handleTrackOrder = (order) => {
-    alert(`Current order status: ${order.order_status}`);
+    openModal(`Current order status: ${order.order_status}`, "info");
   };
 
   const handleReorder = async (order_id) => {
@@ -116,18 +168,20 @@ export default function MyOrders({ user, setUser }) {
         user_id: user.user_id,
       });
 
-      alert("Items added to cart successfully");
+      openModal("Items added to cart successfully", "success");
       navigate("/cart");
     } catch (err) {
       console.error("Error reordering:", err);
-      alert(err.response?.data?.error || "Failed to reorder");
+      openModal(err.response?.data?.error || "Failed to reorder", "error");
     } finally {
       setReorderingId(null);
     }
   };
 
   const canCustomerCancel = (order_status) => {
-    return ["Placed", "Confirmed", "Pending Payment", "Payment Failed"].includes(order_status);
+    return ["Placed", "Confirmed", "Pending Payment", "Payment Failed"].includes(
+      order_status
+    );
   };
 
   useEffect(() => {
@@ -147,16 +201,19 @@ export default function MyOrders({ user, setUser }) {
   const handleRetryPayment = async (order_id) => {
     try {
       setRetryingPaymentId(order_id);
-  
+
       const res = await axios.post("http://localhost:8000/api/esewa/retry", {
         order_id,
         user_id: user.user_id,
       });
-  
+
       setEsewaFields(res.data);
     } catch (err) {
       console.error("Error retrying payment:", err);
-      alert(err.response?.data?.error || "Failed to retry payment");
+      openModal(
+        err.response?.data?.error || "Failed to retry payment",
+        "error"
+      );
     } finally {
       setRetryingPaymentId(null);
     }
@@ -179,7 +236,7 @@ export default function MyOrders({ user, setUser }) {
 
   const handleCancelClick = (order) => {
     if (!canCustomerCancel(order.order_status)) {
-      alert(getCannotCancelMessage(order.order_status));
+      openModal(getCannotCancelMessage(order.order_status), "error");
       return;
     }
 
@@ -221,10 +278,10 @@ export default function MyOrders({ user, setUser }) {
       setCancelModalOpen(false);
       setSelectedOrder(null);
 
-      alert("Order cancelled successfully");
+      openModal("Order cancelled successfully", "success");
     } catch (err) {
       console.error("Error cancelling order:", err);
-      alert(err.response?.data?.error || "Failed to cancel order");
+      openModal(err.response?.data?.error || "Failed to cancel order", "error");
     } finally {
       setCancelLoading(false);
     }
@@ -253,15 +310,51 @@ export default function MyOrders({ user, setUser }) {
         >
           <input type="hidden" name="amount" value={esewaFields.amount} />
           <input type="hidden" name="tax_amount" value={esewaFields.tax_amount} />
-          <input type="hidden" name="total_amount" value={esewaFields.total_amount} />
-          <input type="hidden" name="transaction_uuid" value={esewaFields.transaction_uuid} />
-          <input type="hidden" name="product_code" value={esewaFields.product_code} />
-          <input type="hidden" name="product_service_charge" value={esewaFields.product_service_charge} />
-          <input type="hidden" name="product_delivery_charge" value={esewaFields.product_delivery_charge} />
-          <input type="hidden" name="success_url" value={esewaFields.success_url} />
-          <input type="hidden" name="failure_url" value={esewaFields.failure_url} />
-          <input type="hidden" name="signed_field_names" value={esewaFields.signed_field_names} />
-          <input type="hidden" name="signature" value={esewaFields.signature} />
+          <input
+            type="hidden"
+            name="total_amount"
+            value={esewaFields.total_amount}
+          />
+          <input
+            type="hidden"
+            name="transaction_uuid"
+            value={esewaFields.transaction_uuid}
+          />
+          <input
+            type="hidden"
+            name="product_code"
+            value={esewaFields.product_code}
+          />
+          <input
+            type="hidden"
+            name="product_service_charge"
+            value={esewaFields.product_service_charge}
+          />
+          <input
+            type="hidden"
+            name="product_delivery_charge"
+            value={esewaFields.product_delivery_charge}
+          />
+          <input
+            type="hidden"
+            name="success_url"
+            value={esewaFields.success_url}
+          />
+          <input
+            type="hidden"
+            name="failure_url"
+            value={esewaFields.failure_url}
+          />
+          <input
+            type="hidden"
+            name="signed_field_names"
+            value={esewaFields.signed_field_names}
+          />
+          <input
+            type="hidden"
+            name="signature"
+            value={esewaFields.signature}
+          />
         </form>
       )}
 
@@ -352,7 +445,9 @@ export default function MyOrders({ user, setUser }) {
                             disabled={retryingPaymentId === order.order_id}
                             className="px-4 py-2 rounded-xl bg-green-600 hover:bg-green-700 text-white text-sm font-medium disabled:opacity-60"
                           >
-                            {retryingPaymentId === order.order_id ? "Redirecting..." : "Retry Payment"}
+                            {retryingPaymentId === order.order_id
+                              ? "Redirecting..."
+                              : "Retry Payment"}
                           </button>
                         ) : (
                           <>
@@ -368,7 +463,9 @@ export default function MyOrders({ user, setUser }) {
                               disabled={reorderingId === order.order_id}
                               className="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-medium disabled:opacity-60"
                             >
-                              {reorderingId === order.order_id ? "Reordering..." : "Reorder"}
+                              {reorderingId === order.order_id
+                                ? "Reordering..."
+                                : "Reorder"}
                             </button>
                           </>
                         )}
@@ -399,7 +496,9 @@ export default function MyOrders({ user, setUser }) {
                           </div>
 
                           <div>
-                            <p className="text-sm text-gray-500">Order Date & Time</p>
+                            <p className="text-sm text-gray-500">
+                              Order Date & Time
+                            </p>
                             <p className="font-medium">
                               {formatDate(details.order.created_at)}
                             </p>
@@ -411,7 +510,8 @@ export default function MyOrders({ user, setUser }) {
                                 Payment is still pending for this order.
                               </p>
                               <p className="text-sm text-yellow-600 mt-1">
-                                Please complete the payment to place this order successfully.
+                                Please complete the payment to place this order
+                                successfully.
                               </p>
                             </div>
                           )}
@@ -422,7 +522,8 @@ export default function MyOrders({ user, setUser }) {
                                 Payment failed for this order.
                               </p>
                               <p className="text-sm text-red-600 mt-1">
-                                You can retry payment for this same order without creating a new one.
+                                You can retry payment for this same order without
+                                creating a new one.
                               </p>
                             </div>
                           )}
@@ -430,7 +531,7 @@ export default function MyOrders({ user, setUser }) {
                           {details.order.order_status === "Cancelled" && (
                             <div className="mb-6 bg-red-50 border border-red-200 rounded-xl p-4">
                               <p className="text-sm text-red-700 font-medium">
-                                ❌ Your order has been cancelled
+                                Your order has been cancelled
                               </p>
 
                               {details.order.cancel_reason && (
@@ -441,7 +542,10 @@ export default function MyOrders({ user, setUser }) {
 
                               {details.order.cancelled_at && (
                                 <p className="text-xs text-red-500 mt-1">
-                                  Cancelled on: {new Date(details.order.cancelled_at).toLocaleString()}
+                                  Cancelled on:{" "}
+                                  {new Date(
+                                    details.order.cancelled_at
+                                  ).toLocaleString()}
                                 </p>
                               )}
                             </div>
@@ -453,7 +557,9 @@ export default function MyOrders({ user, setUser }) {
                           </div>
 
                           <div>
-                            <p className="text-sm text-gray-500">Delivery Address</p>
+                            <p className="text-sm text-gray-500">
+                              Delivery Address
+                            </p>
                             <p className="font-medium">
                               {details.order.address}, {details.order.city}
                               {details.order.landmark
@@ -463,18 +569,28 @@ export default function MyOrders({ user, setUser }) {
                           </div>
 
                           <div>
-                            <p className="text-sm text-gray-500">Payment Method</p>
-                            <p className="font-medium">{details.order.payment_method}</p>
+                            <p className="text-sm text-gray-500">
+                              Payment Method
+                            </p>
+                            <p className="font-medium">
+                              {details.order.payment_method}
+                            </p>
                           </div>
 
                           <div>
-                            <p className="text-sm text-gray-500">Payment Status</p>
-                            <p className="font-medium">{details.order.payment_status}</p>
+                            <p className="text-sm text-gray-500">
+                              Payment Status
+                            </p>
+                            <p className="font-medium">
+                              {details.order.payment_status}
+                            </p>
                           </div>
 
                           <div>
                             <p className="text-sm text-gray-500">Order Status</p>
-                            <p className="font-medium">{details.order.order_status}</p>
+                            <p className="font-medium">
+                              {details.order.order_status}
+                            </p>
                           </div>
 
                           <div>
@@ -485,7 +601,9 @@ export default function MyOrders({ user, setUser }) {
                           </div>
 
                           <div>
-                            <p className="text-sm text-gray-500">Delivery Charge</p>
+                            <p className="text-sm text-gray-500">
+                              Delivery Charge
+                            </p>
                             <p className="font-medium">
                               Rs. {Number(details.order.delivery_charge).toFixed(2)}
                             </p>
@@ -508,7 +626,9 @@ export default function MyOrders({ user, setUser }) {
                                 className="flex justify-between items-start bg-white border rounded-xl p-4"
                               >
                                 <div>
-                                  <p className="font-medium">{item.ingredient_name}</p>
+                                  <p className="font-medium">
+                                    {item.ingredient_name}
+                                  </p>
                                   <p className="text-sm text-gray-500">
                                     {item.brand_name}{" "}
                                     {item.weight ? `• ${item.weight}` : ""}
@@ -517,7 +637,8 @@ export default function MyOrders({ user, setUser }) {
                                     Quantity: {item.quantity}
                                   </p>
                                   <p className="text-sm text-gray-500">
-                                    Price each: Rs. {Number(item.price).toFixed(2)}
+                                    Price each: Rs.{" "}
+                                    {Number(item.price).toFixed(2)}
                                   </p>
                                 </div>
 
@@ -534,8 +655,12 @@ export default function MyOrders({ user, setUser }) {
 
                         {details.order.delivery_note && (
                           <div className="mt-5">
-                            <p className="text-sm text-gray-500">Delivery Note</p>
-                            <p className="font-medium">{details.order.delivery_note}</p>
+                            <p className="text-sm text-gray-500">
+                              Delivery Note
+                            </p>
+                            <p className="font-medium">
+                              {details.order.delivery_note}
+                            </p>
                           </div>
                         )}
                       </div>
@@ -583,6 +708,13 @@ export default function MyOrders({ user, setUser }) {
           </div>
         </div>
       )}
+
+      <CustomModal
+        isOpen={modal.open}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
 
       <Footer />
     </>

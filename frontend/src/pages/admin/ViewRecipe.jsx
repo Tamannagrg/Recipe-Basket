@@ -4,6 +4,39 @@ import axios from "axios";
 import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const btnColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${btnColor} text-white px-5 py-2 rounded-lg`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function ViewRecipe({ setUser }) {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -11,9 +44,23 @@ export default function ViewRecipe({ setUser }) {
   const [recipeData, setRecipeData] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const [modal, setModal] = useState({
+    open: false,
+    message: "",
+    type: "info",
+  });
+
   useEffect(() => {
     fetchRecipeDetails();
   }, [id]);
+
+  const openModal = (message, type = "info") => {
+    setModal({ open: true, message, type });
+  };
+
+  const closeModal = () => {
+    setModal({ open: false, message: "", type: "info" });
+  };
 
   const fetchRecipeDetails = async () => {
     try {
@@ -26,7 +73,7 @@ export default function ViewRecipe({ setUser }) {
       setRecipeData(res.data);
     } catch (err) {
       console.error("Error fetching recipe details:", err);
-      alert("Failed to load recipe details");
+      openModal("Failed to load recipe details", "error");
     } finally {
       setLoading(false);
     }
@@ -50,20 +97,17 @@ export default function ViewRecipe({ setUser }) {
     );
   }
 
-  const { recipe, categories, ingredients, steps } = recipeData;
+  const { recipe, categories, ingredients, steps, nutrition } = recipeData;
 
   const formatQuantity = (value) => {
     const num = Number(value);
-  
     if (isNaN(num)) return value;
   
     const rounded = Math.round(num * 100) / 100;
-  
     const whole = Math.floor(rounded);
     const decimal = Math.round((rounded - whole) * 100) / 100;
   
     if (decimal === 0) return String(whole);
-  
     if (decimal === 0.25) return whole > 0 ? `${whole} 1/4` : "1/4";
     if (decimal === 0.5) return whole > 0 ? `${whole} 1/2` : "1/2";
     if (decimal === 0.75) return whole > 0 ? `${whole} 3/4` : "3/4";
@@ -77,7 +121,6 @@ export default function ViewRecipe({ setUser }) {
 
       <div className="ml-64 h-screen overflow-y-auto p-6 md:p-8">
         <div className="flex justify-between items-center mb-6">
-            {/* Left arrow */}
             <button
               type="button"
               onClick={() => navigate("/admin/recipes")}
@@ -86,7 +129,6 @@ export default function ViewRecipe({ setUser }) {
               <FaArrowLeft className="text-base" />
             </button>
 
-            {/* Right side button */}
             <button
                 onClick={() => navigate(`/admin/recipes/edit/${recipe.recipe_id}`)}
                 className="bg-[#53D769] text-white px-4 py-2 rounded-lg"
@@ -95,7 +137,6 @@ export default function ViewRecipe({ setUser }) {
             </button>
         </div>
 
-        {/* Basic Info */}
         <div className="bg-white rounded-xl shadow p-6 mb-6">
           <h2 className="text-lg font-semibold mb-4">Basic Information</h2>
 
@@ -232,6 +273,91 @@ export default function ViewRecipe({ setUser }) {
           )}
         </div>
 
+        <div className="bg-white rounded-xl shadow p-6 mb-6">
+          <h2 className="text-lg font-semibold mb-4">Nutrition (Per Serving)</h2>
+
+          {nutrition ? (
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <p className="text-sm text-gray-500">Calories</p>
+                <p className="font-medium">{nutrition.calories ?? "-"}</p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Fat</p>
+                <p className="font-medium">
+                  {nutrition.fat != null && nutrition.fat !== "" ? `${nutrition.fat} g` : "-"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Saturated Fat</p>
+                <p className="font-medium">
+                  {nutrition.saturated_fat != null && nutrition.saturated_fat !== ""
+                    ? `${nutrition.saturated_fat} g`
+                    : "-"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Carbohydrates</p>
+                <p className="font-medium">
+                  {nutrition.carbohydrates != null && nutrition.carbohydrates !== ""
+                    ? `${nutrition.carbohydrates} g`
+                    : "-"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Sugar</p>
+                <p className="font-medium">
+                  {nutrition.sugar != null && nutrition.sugar !== ""
+                    ? `${nutrition.sugar} g`
+                    : "-"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Fiber</p>
+                <p className="font-medium">
+                  {nutrition.fiber != null && nutrition.fiber !== ""
+                    ? `${nutrition.fiber} g`
+                    : "-"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Protein</p>
+                <p className="font-medium">
+                  {nutrition.protein != null && nutrition.protein !== ""
+                    ? `${nutrition.protein} g`
+                    : "-"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Cholesterol</p>
+                <p className="font-medium">
+                  {nutrition.cholesterol != null && nutrition.cholesterol !== ""
+                    ? `${nutrition.cholesterol} mg`
+                    : "-"}
+                </p>
+              </div>
+
+              <div>
+                <p className="text-sm text-gray-500">Sodium</p>
+                <p className="font-medium">
+                  {nutrition.sodium != null && nutrition.sodium !== ""
+                    ? `${nutrition.sodium} mg`
+                    : "-"}
+                </p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-gray-500">No nutrition information found.</p>
+          )}
+        </div>
+
         {/* Steps */}
         <div className="bg-white rounded-xl shadow p-6">
           <h2 className="text-lg font-semibold mb-4">Recipe Steps</h2>
@@ -253,6 +379,12 @@ export default function ViewRecipe({ setUser }) {
           )}
         </div>
       </div>
+      <CustomModal
+        isOpen={modal.open}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

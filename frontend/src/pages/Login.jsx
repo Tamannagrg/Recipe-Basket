@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { FaEye, FaEyeSlash } from "react-icons/fa";
 import axios from "axios";
 import { getGuestCart, clearGuestCart } from "../utils/guestCart";
+import logo from "../assets/logo.png";
 
 const Login = ({ setUser }) => {
   const navigate = useNavigate();
@@ -108,7 +109,14 @@ const Login = ({ setUser }) => {
           &times;
         </button>
 
-        <h2 className="text-2xl font-delius mb-6 text-center">Login</h2>
+        <div className="flex flex-col items-center mb-6">
+          <img
+            src={logo}
+            alt="Recipe Basket Logo"
+            className="h-14 object-contain mb-3"
+          />
+          <h2 className="text-2xl font-delius text-center">Login</h2>
+        </div>
 
         {error && <p className="text-red-500 mb-4">{error}</p>}
 

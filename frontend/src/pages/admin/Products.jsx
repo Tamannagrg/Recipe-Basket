@@ -2,6 +2,61 @@ import { useEffect, useState } from "react";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
+function CustomModal({
+  isOpen,
+  title,
+  message,
+  type = "info",
+  onClose,
+  onConfirm,
+  confirmText = "OK",
+  cancelText = "Cancel",
+  showCancel = false,
+}) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error"
+      ? "text-red-600"
+      : type === "warning"
+      ? "text-orange-600"
+      : "text-gray-800";
+
+  const confirmBtnClass =
+    type === "error"
+      ? "bg-red-600 hover:bg-red-700"
+      : type === "warning"
+      ? "bg-orange-500 hover:bg-orange-600"
+      : "bg-green-600 hover:bg-green-700";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl p-6">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>{title}</h2>
+        <p className="text-gray-700 leading-6 mb-6">{message}</p>
+
+        <div className="flex justify-end gap-3">
+          {showCancel && (
+            <button
+              onClick={onClose}
+              className="px-5 py-2.5 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800"
+            >
+              {cancelText}
+            </button>
+          )}
+
+          <button
+            onClick={onConfirm || onClose}
+            className={`px-5 py-2.5 rounded-lg text-white ${confirmBtnClass}`}
+          >
+            {confirmText}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Products({ setUser }) {
   const [products, setProducts] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -10,6 +65,17 @@ export default function Products({ setUser }) {
   const [editingProductId, setEditingProductId] = useState(null);
   const [selectedImage, setSelectedImage] = useState(null);
   const [savingImage, setSavingImage] = useState(false);
+
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
+    showCancel: false,
+    confirmText: "OK",
+    cancelText: "Cancel",
+    onConfirm: null,
+  });
 
   const productsPerPage = 12;
 
@@ -27,6 +93,27 @@ export default function Products({ setUser }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const openInfoModal = (title, message, type = "info") => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+      showCancel: false,
+      confirmText: "OK",
+      cancelText: "Cancel",
+      onConfirm: null,
+    });
+  };
+
+  const closeInfoModal = () => {
+    setModal((prev) => ({
+      ...prev,
+      isOpen: false,
+      onConfirm: null,
+    }));
   };
 
   const totalPages = Math.ceil(products.length / productsPerPage);
@@ -68,7 +155,7 @@ export default function Products({ setUser }) {
 
   const handleSaveImage = async (productId) => {
     if (!selectedImage) {
-      alert("Please select an image first");
+      openInfoModal("Missing Image", "Please select an image first", "error");
       return;
     }
 
@@ -90,10 +177,19 @@ export default function Products({ setUser }) {
 
       await fetchProducts();
       handleCancelEdit();
-      alert("Product image updated successfully");
+
+      openInfoModal(
+        "Success",
+        "Product image updated successfully",
+        "info"
+      );
     } catch (err) {
       console.error("Error updating product image:", err);
-      alert(err.response?.data?.error || "Failed to update product image");
+      openInfoModal(
+        "Update Failed",
+        err.response?.data?.error || "Failed to update product image",
+        "error"
+      );
     } finally {
       setSavingImage(false);
     }
@@ -203,7 +299,7 @@ export default function Products({ setUser }) {
                         <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-700">
                           <button
                             onClick={() => handleEditClick(product.product_id)}
-                            className="bg-[#53D769] hover:bg-green-600  text-white px-3 py-1 rounded"
+                            className="bg-[#53D769] hover:bg-green-600 text-white px-3 py-1 rounded"
                           >
                             Edit Image
                           </button>
@@ -211,7 +307,7 @@ export default function Products({ setUser }) {
                       </tr>
 
                       {editingProductId === product.product_id && (
-                        <tr>
+                        <tr key={`${product.product_id}-edit`}>
                           <td colSpan="7" className="px-6 py-4 bg-orange-50">
                             <div className="flex flex-col md:flex-row md:items-center gap-4">
                               <div className="w-full md:w-auto">
@@ -291,6 +387,18 @@ export default function Products({ setUser }) {
           </div>
         )}
       </div>
+
+      <CustomModal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeInfoModal}
+        onConfirm={modal.onConfirm}
+        confirmText={modal.confirmText}
+        cancelText={modal.cancelText}
+        showCancel={modal.showCancel}
+      />
     </div>
   );
 }

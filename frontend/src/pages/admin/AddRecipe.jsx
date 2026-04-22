@@ -4,6 +4,39 @@ import axios from "axios";
 import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const buttonColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-[90%] max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${buttonColor} text-white px-5 py-2 rounded-lg`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AddRecipe({ setUser }) {
   const navigate = useNavigate();
 
@@ -11,9 +44,20 @@ export default function AddRecipe({ setUser }) {
     recipe_name: "",
     description: "",
     cooking_time: "",
-    base_servings: "",
+    base_servings: 2,
     author_name: "",
     categories: [],
+    nutrition: {
+      calories: "",
+      fat: "",
+      saturated_fat: "",
+      carbohydrates: "",
+      sugar: "",
+      fiber: "",
+      protein: "",
+      cholesterol: "",
+      sodium: "",
+    },
     ingredients: [
       {
         ingredient_id: "",
@@ -32,6 +76,11 @@ export default function AddRecipe({ setUser }) {
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
 
+  // NEW MODAL STATES
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState("info");
+
   useEffect(() => {
     fetchFormData();
   }, []);
@@ -49,18 +98,33 @@ export default function AddRecipe({ setUser }) {
     }
   };
 
+  const handleModalClose = () => {
+    setModalOpen(false);
+    if (modalType === "success") {
+      navigate("/admin/recipes");
+    }
+  };
+
   const handleBasicChange = (e) => {
     const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleNutritionChange = (e) => {
+    const { name, value } = e.target;
+  
     setFormData((prev) => ({
       ...prev,
-      [name]: value,
+      nutrition: {
+        ...prev.nutrition,
+        [name]: value,
+      },
     }));
   };
 
   const handleCategoryChange = (categoryId) => {
     setFormData((prev) => {
       const alreadySelected = prev.categories.includes(categoryId);
-
       return {
         ...prev,
         categories: alreadySelected
@@ -84,10 +148,13 @@ export default function AddRecipe({ setUser }) {
         updatedIngredients[index].unit = selectedIngredient.default_unit || "";
         updatedIngredients[index].isNew = false;
       } else if (value === "new") {
-        updatedIngredients[index].ingredient_id = "";
-        updatedIngredients[index].ingredient_name = "";
-        updatedIngredients[index].unit = "";
-        updatedIngredients[index].isNew = true;
+        updatedIngredients[index] = {
+          ingredient_id: "",
+          ingredient_name: "",
+          quantity: "",
+          unit: "",
+          isNew: true,
+        };
       }
     }
 
@@ -146,69 +213,188 @@ export default function AddRecipe({ setUser }) {
 
   const parseQuantityInput = (value) => {
     if (!value) return "";
-  
     const trimmed = value.trim();
-  
+
     if (/^\d+\/\d+$/.test(trimmed)) {
       const [a, b] = trimmed.split("/");
       return (Number(a) / Number(b)).toString();
     }
-  
+
     if (/^\d+\s+\d+\/\d+$/.test(trimmed)) {
       const [whole, fraction] = trimmed.split(" ");
       const [a, b] = fraction.split("/");
       return (Number(whole) + Number(a) / Number(b)).toString();
     }
-  
+
     return trimmed;
+  };
+
+  const validateRecipeForm = () => {
+    if (!formData.recipe_name.trim()) {
+      setModalMessage("Recipe name is required.");
+      setModalType("error");
+      setModalOpen(true);
+      return false;
+    }
+  
+    if (!formData.description.trim()) {
+      setModalMessage("Description is required.");
+      setModalType("error");
+      setModalOpen(true);
+      return false;
+    }
+  
+    if (!formData.cooking_time.trim()) {
+      setModalMessage("Cooking time is required.");
+      setModalType("error");
+      setModalOpen(true);
+      return false;
+    }
+  
+    if (!formData.base_servings || Number(formData.base_servings) <= 0) {
+      setModalMessage("Base servings must be greater than 0.");
+      setModalType("error");
+      setModalOpen(true);
+      return false;
+    }
+  
+    if (!formData.categories || formData.categories.length === 0) {
+      setModalMessage("Please select at least one category.");
+      setModalType("error");
+      setModalOpen(true);
+      return false;
+    }
+  
+    if (!formData.ingredients || formData.ingredients.length === 0) {
+      setModalMessage("Please add at least one ingredient.");
+      setModalType("error");
+      setModalOpen(true);
+      return false;
+    }
+  
+    for (let i = 0; i < formData.ingredients.length; i++) {
+      const item = formData.ingredients[i];
+  
+      const ingredientName =
+        item.isNew
+          ? item.ingredient_name?.trim()
+          : item.ingredient_id;
+  
+      if (!ingredientName) {
+        setModalMessage(`Ingredient name is required in ingredient row ${i + 1}.`);
+        setModalType("error");
+        setModalOpen(true);
+        return false;
+      }
+  
+      if (item.quantity === "" || item.quantity === null || item.quantity === undefined) {
+        setModalMessage(`Quantity is required in ingredient row ${i + 1}.`);
+        setModalType("error");
+        setModalOpen(true);
+        return false;
+      }
+  
+      const parsedQty = Number(parseQuantityInput(String(item.quantity)));
+      if (isNaN(parsedQty) || parsedQty <= 0) {
+        setModalMessage(`Quantity must be greater than 0 in ingredient row ${i + 1}.`);
+        setModalType("error");
+        setModalOpen(true);
+        return false;
+      }
+  
+      if (!item.unit.trim()) {
+        setModalMessage(`Unit is required in ingredient row ${i + 1}.`);
+        setModalType("error");
+        setModalOpen(true);
+        return false;
+      }
+    }
+  
+    const validSteps = formData.steps.filter(
+      (step) => step.instruction.trim() !== ""
+    );
+  
+    if (validSteps.length === 0) {
+      setModalMessage("Please add at least one step with instruction.");
+      setModalType("error");
+      setModalOpen(true);
+      return false;
+    }
+  
+    return true;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
+  
+    if (!validateRecipeForm()) return;
+  
     try {
       setLoading(true);
-
+  
       const submitData = new FormData();
-      submitData.append("recipe_name", formData.recipe_name);
-      submitData.append("description", formData.description);
-      submitData.append("cooking_time", formData.cooking_time);
+      submitData.append("recipe_name", formData.recipe_name.trim());
+      submitData.append("description", formData.description.trim());
+      submitData.append("cooking_time", formData.cooking_time.trim());
       submitData.append("base_servings", formData.base_servings);
-      submitData.append("author_name", formData.author_name);
+      submitData.append("author_name", formData.author_name.trim());
       submitData.append("categories", JSON.stringify(formData.categories));
+  
       submitData.append(
         "ingredients",
         JSON.stringify(
           formData.ingredients.map((item) => ({
             ingredient_id: item.isNew ? null : item.ingredient_id || null,
-            ingredient_name: item.isNew ? item.ingredient_name : null,
+            ingredient_name: item.isNew ? item.ingredient_name.trim() : null,
             quantity: parseQuantityInput(item.quantity),
-            unit: item.unit,
+            unit: item.unit.trim(),
           }))
         )
       );
+  
       submitData.append(
         "steps",
         JSON.stringify(
-          formData.steps.filter((step) => step.instruction.trim() !== "")
+          formData.steps
+            .filter((step) => step.instruction.trim() !== "")
+            .map((step) => ({
+              instruction: step.instruction.trim(),
+            }))
         )
       );
-
+  
       if (imageFile) {
         submitData.append("image", imageFile);
       }
 
+      submitData.append(
+        "nutrition",
+        JSON.stringify({
+          calories: formData.nutrition.calories || null,
+          fat: formData.nutrition.fat || null,
+          saturated_fat: formData.nutrition.saturated_fat || null,
+          carbohydrates: formData.nutrition.carbohydrates || null,
+          sugar: formData.nutrition.sugar || null,
+          fiber: formData.nutrition.fiber || null,
+          protein: formData.nutrition.protein || null,
+          cholesterol: formData.nutrition.cholesterol || null,
+          sodium: formData.nutrition.sodium || null,
+        })
+      );
+  
       await axios.post("http://localhost:8000/api/admin/recipes", submitData, {
-        headers: {
-          "Content-Type": "multipart/form-data",
-        },
+        headers: { "Content-Type": "multipart/form-data" },
       });
-
-      alert("Recipe added successfully");
-      navigate("/admin/recipes");
+  
+      setModalMessage("Recipe added successfully");
+      setModalType("success");
+      setModalOpen(true);
     } catch (err) {
       console.error("Error adding recipe:", err);
-      alert(err.response?.data?.error || "Failed to add recipe");
+  
+      setModalMessage(err.response?.data?.error || "Failed to add recipe");
+      setModalType("error");
+      setModalOpen(true);
     } finally {
       setLoading(false);
     }
@@ -320,6 +506,129 @@ export default function AddRecipe({ setUser }) {
           </div>
 
           <div className="bg-white rounded-xl shadow p-6">
+            <h2 className="text-lg font-semibold mb-4">Nutrition (Per Serving)</h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Calories</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="calories"
+                  value={formData.nutrition.calories}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 250"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Fat (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="fat"
+                  value={formData.nutrition.fat}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 12"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Saturated Fat (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="saturated_fat"
+                  value={formData.nutrition.saturated_fat}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 3"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Carbohydrates (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="carbohydrates"
+                  value={formData.nutrition.carbohydrates}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 30"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Sugar (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="sugar"
+                  value={formData.nutrition.sugar}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 8"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Fiber (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="fiber"
+                  value={formData.nutrition.fiber}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 5"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Protein (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="protein"
+                  value={formData.nutrition.protein}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 14"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Cholesterol (mg)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="cholesterol"
+                  value={formData.nutrition.cholesterol}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 40"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Sodium (mg)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="sodium"
+                  value={formData.nutrition.sodium}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                  placeholder="e.g. 320"
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl shadow p-6">
             <div className="flex justify-between items-center mb-4">
               <h2 className="text-lg font-semibold">Ingredients</h2>
               <button
@@ -383,7 +692,7 @@ export default function AddRecipe({ setUser }) {
                   <button
                     type="button"
                     onClick={() => removeIngredientRow(index)}
-                    className="bg-red-400 text-white px-3 py-2 rounded-lg"
+                    className="bg-red-400 hover:bg-red-500 text-white px-3 py-2 rounded-lg transition"
                     disabled={formData.ingredients.length === 1}
                   >
                     Remove
@@ -419,7 +728,7 @@ export default function AddRecipe({ setUser }) {
                   <button
                     type="button"
                     onClick={() => removeStepRow(index)}
-                    className="bg-red-400 text-white px-3 py-2 rounded-lg"
+                    className="bg-red-400 hover:bg-red-500 text-white px-3 py-2 rounded-lg transition"
                     disabled={formData.steps.length === 1}
                   >
                     Remove
@@ -448,6 +757,12 @@ export default function AddRecipe({ setUser }) {
           </div>
         </form>
       </div>
+      <CustomModal
+        isOpen={modalOpen}
+        message={modalMessage}
+        onClose={handleModalClose}
+        type={modalType}
+      />
     </div>
   );
 }

@@ -20,30 +20,42 @@ const Register = ({ setUser }) => {
 
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const validate = () => {
     let newErrors = {};
 
+    // Full name
     if (!form.full_name.trim()) {
       newErrors.full_name = "Full name is required";
+    } else if (form.full_name.trim().length < 3) {
+      newErrors.full_name = "Full name must be at least 3 characters long";
     }
 
+    // Email
     const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!form.email) {
+    if (!form.email.trim()) {
       newErrors.email = "Email is required";
-    } else if (!emailPattern.test(form.email)) {
-      newErrors.email = "Enter a valid email address";
+    } else if (!emailPattern.test(form.email.trim())) {
+      newErrors.email = "Please enter a valid email address";
     }
 
+    // Password
     if (!form.password) {
       newErrors.password = "Password is required";
-    } else if (form.password.length <= 6) {
-      newErrors.password = "Password must be at least 6 characters";
+    } else if (form.password.length < 6) {
+      newErrors.password = "Password must be at least 6 characters long";
+    } else if (!/\d/.test(form.password)) {
+      newErrors.password = "Password must include at least one number";
+    } else if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\];'/+=`~]/.test(form.password)) {
+      newErrors.password = "Password must include at least one special character";
     }
 
+    // Confirm password
     if (!form.confirmPassword) {
       newErrors.confirmPassword = "Confirm your password";
-    } else if (form.password !== form.confirmPassword) {
+    } else if (!newErrors.password && form.password !== form.confirmPassword) {
       newErrors.confirmPassword = "Passwords do not match";
     }
 
@@ -90,6 +102,22 @@ const Register = ({ setUser }) => {
     clearGuestCart();
   };
 
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+
+    setForm((prev) => ({
+      ...prev,
+      [name]: value,
+    }));
+
+    setErrors((prev) => ({
+      ...prev,
+      [name]: "",
+    }));
+
+    setError("");
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
@@ -98,8 +126,8 @@ const Register = ({ setUser }) => {
 
     try {
       const res = await axios.post("http://localhost:8000/api/auth/register", {
-        full_name: form.full_name,
-        email: form.email,
+        full_name: form.full_name.trim(),
+        email: form.email.trim().toLowerCase(),
         password: form.password,
       });
 
@@ -118,20 +146,10 @@ const Register = ({ setUser }) => {
     }
   };
 
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-
-  const togglePassword = (field) => {
-    setShowPassword((prev) => ({
-      ...prev,
-      [field]: !prev[field],
-    }));
-  };
-
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-100">
+    <div className="min-h-screen flex items-center justify-center bg-gray-100 px-4">
       <form
-        className="relative bg-white p-8 rounded-2xl w-96 shadow-lg"
+        className="relative bg-white p-8 rounded-2xl w-full max-w-md shadow-lg"
         onSubmit={handleSubmit}
       >
         <button
@@ -142,83 +160,107 @@ const Register = ({ setUser }) => {
           &times;
         </button>
 
-        <h2 className="text-2xl font-delius mb-6 text-center">Register</h2>
+        <div className="flex flex-col items-center mb-6">
+          <img
+            src={logo}
+            alt="Recipe Basket Logo"
+            className="h-14 object-contain mb-3"
+          />
+          <h2 className="text-2xl font-delius text-center">Register</h2>
+        </div>
 
-        {error && <p className="text-red-500 mb-4">{error}</p>}
-        
+        {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+
         <div className="space-y-4">
-        <input
-          type="text"
-          placeholder="Full Name"
-          className="w-full border p-2 mb-3 rounded"
-          onChange={(e) => setForm({ ...form, full_name: e.target.value })}
-        />
-        {errors.full_name && (
-          <p className="text-red-500 text-sm mb-3">{errors.full_name}</p>
-        )}
+          <div>
+            <input
+              type="text"
+              name="full_name"
+              placeholder="Full Name"
+              value={form.full_name}
+              onChange={handleChange}
+              className="w-full border p-3 rounded outline-none focus:ring-2 focus:ring-orange-200"
+            />
+            {errors.full_name && (
+              <p className="text-red-500 text-sm mt-1">{errors.full_name}</p>
+            )}
+          </div>
 
-        <input
-          type="email"
-          placeholder="Email"
-          className="w-full border p-2 mb-3 rounded"
-          onChange={(e) => setForm({ ...form, email: e.target.value })}
-        />
-        {errors.email && (
-          <p className="text-red-500 text-sm mb-3">{errors.email}</p>
-        )}
+          <div>
+            <input
+              type="email"
+              name="email"
+              placeholder="Email"
+              value={form.email}
+              onChange={handleChange}
+              className="w-full border p-3 rounded outline-none focus:ring-2 focus:ring-orange-200"
+            />
+            {errors.email && (
+              <p className="text-red-500 text-sm mt-1">{errors.email}</p>
+            )}
+          </div>
 
-        <div className="relative">
-          <input
-            type={showPassword ? "text" : "password"}
-            placeholder="Password"
-            className="w-full border p-2 rounded"
-            onChange={(e) => setForm({ ...form, password: e.target.value })}
-          />
-          <span
-            onClick={() => setShowPassword(!showPassword)}
-            className="absolute right-3 top-3 cursor-pointer text-gray-500"
+          <div>
+            <div className="relative">
+              <input
+                type={showPassword ? "text" : "password"}
+                name="password"
+                placeholder="Password"
+                value={form.password}
+                onChange={handleChange}
+                className="w-full border p-3 rounded outline-none focus:ring-2 focus:ring-orange-200 pr-10"
+              />
+              <span
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500"
+              >
+                {showPassword ? <FaEye /> : <FaEyeSlash />}
+              </span>
+            </div>
+            {errors.password && (
+              <p className="text-red-500 text-sm mt-1">{errors.password}</p>
+            )}
+          </div>
+
+          <div>
+            <div className="relative">
+              <input
+                type={showConfirmPassword ? "text" : "password"}
+                name="confirmPassword"
+                placeholder="Confirm Password"
+                value={form.confirmPassword}
+                onChange={handleChange}
+                className="w-full border p-3 rounded outline-none focus:ring-2 focus:ring-orange-200 pr-10"
+              />
+              <span
+                onClick={() =>
+                  setShowConfirmPassword(!showConfirmPassword)
+                }
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-gray-500"
+              >
+                {showConfirmPassword ? <FaEye /> : <FaEyeSlash />}
+              </span>
+            </div>
+            {errors.confirmPassword && (
+              <p className="text-red-500 text-sm mt-1">
+                {errors.confirmPassword}
+              </p>
+            )}
+          </div>
+
+          <button
+            type="submit"
+            className="w-full bg-orange-500 text-white py-3 rounded hover:bg-orange-600 transition"
           >
-            {showPassword ? <FaEye /> : <FaEyeSlash />}
-          </span>
-        </div>
-
-        {errors.password && (
-          <p className="text-red-500 text-sm mb-3">{errors.password}</p>
-        )}
-
-        <div className="relative">
-          <input
-            type={showConfirmPassword ? "text" : "password"}
-            placeholder="Confirm Password"
-            className="w-full border p-2 rounded mt-2"
-            onChange={(e) =>
-              setForm({ ...form, confirmPassword: e.target.value })
-            }
-          />
-          <span
-            onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-            className="absolute right-3 top-3 cursor-pointer text-gray-500"
-          >
-            {showConfirmPassword ? <FaEye /> : <FaEyeSlash />}
-          </span>
-        </div>
-
-        {errors.confirmPassword && (
-          <p className="text-red-500 text-sm mb-4">
-            {errors.confirmPassword}
-          </p>
-        )}
-
-        <button className="w-full bg-orange-500 text-white py-2 rounded hover:bg-orange-600 transition">
-          Register
-        </button>
+            Register
+          </button>
         </div>
 
         <p className="text-center mt-4 text-sm">
           Already have an account?
           <span
             onClick={() => navigate("/login", { state: { from } })}
-            className="text-orange-500 ml-1 cursor-pointer"
+            className="text-orange-500 ml-1 cursor-pointer hover:underline"
           >
             Login
           </span>

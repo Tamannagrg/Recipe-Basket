@@ -5,6 +5,39 @@ import { FaUserCircle, FaEdit, FaPlus, FaEye, FaEyeSlash } from "react-icons/fa"
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const buttonColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${buttonColor} text-white px-5 py-2 rounded-lg`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function MyProfile({ user, setUser }) {
   const navigate = useNavigate();
 
@@ -41,8 +74,22 @@ export default function MyProfile({ user, setUser }) {
     confirm_password: "",
     server: "",
   });
-  
+
   const [passwordSuccess, setPasswordSuccess] = useState("");
+
+  const [modal, setModal] = useState({
+    open: false,
+    message: "",
+    type: "info",
+  });
+
+  const openModal = (message, type = "info") => {
+    setModal({ open: true, message, type });
+  };
+
+  const closeModal = () => {
+    setModal({ open: false, message: "", type: "info" });
+  };
 
   useEffect(() => {
     if (!user) {
@@ -84,7 +131,7 @@ export default function MyProfile({ user, setUser }) {
       );
     } catch (err) {
       console.error("Failed to fetch profile:", err);
-      alert("Failed to load profile");
+      openModal("Failed to load profile", "error");
     } finally {
       setLoading(false);
     }
@@ -95,6 +142,11 @@ export default function MyProfile({ user, setUser }) {
     setAccountForm((prev) => ({
       ...prev,
       [name]: value,
+    }));
+  
+    setAccountErrors((prev) => ({
+      ...prev,
+      [name]: "",
     }));
   };
 
@@ -134,7 +186,41 @@ export default function MyProfile({ user, setUser }) {
     setPasswordSuccess("");
   };
 
+  const [accountErrors, setAccountErrors] = useState({
+    full_name: "",
+    email: "",
+  });
+
+  const validateAccountForm = () => {
+    const newErrors = {
+      full_name: "",
+      email: "",
+    };
+  
+    // Full Name
+    if (!accountForm.full_name.trim()) {
+      newErrors.full_name = "Full name is required";
+    } else if (accountForm.full_name.trim().length < 3) {
+      newErrors.full_name = "Full name must be at least 3 characters long";
+    }
+  
+    // Email
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!accountForm.email.trim()) {
+      newErrors.email = "Email is required";
+    } else if (!emailPattern.test(accountForm.email.trim())) {
+      newErrors.email = "Please enter a valid email address";
+    }
+  
+    setAccountErrors(newErrors);
+  
+    return !newErrors.full_name && !newErrors.email;
+  };
+
   const handleAccountSave = async () => {
+    const isValid = validateAccountForm();
+    if (!isValid) return;
+
     try {
       const formData = new FormData();
       formData.append("full_name", accountForm.full_name);
@@ -167,10 +253,13 @@ export default function MyProfile({ user, setUser }) {
 
       setAccountEdit(false);
       fetchProfile();
-      alert("Account info updated successfully");
+      openModal("Account info updated successfully", "success");
     } catch (err) {
       console.error("Failed to update account info:", err);
-      alert(err.response?.data?.message || "Failed to update account info");
+      openModal(
+        err.response?.data?.message || "Failed to update account info",
+        "error"
+      );
     }
   };
 
@@ -191,10 +280,13 @@ export default function MyProfile({ user, setUser }) {
 
       setDetailsEdit(false);
       fetchProfile();
-      alert("Details updated successfully");
+      openModal("Details updated successfully", "success");
     } catch (err) {
       console.error("Failed to update details:", err);
-      alert(err.response?.data?.message || "Failed to update details");
+      openModal(
+        err.response?.data?.message || "Failed to update details",
+        "error"
+      );
     }
   };
 
@@ -206,27 +298,32 @@ export default function MyProfile({ user, setUser }) {
       server: "",
     };
   
-    if (
-      !passwordForm.current_password ||
-      !passwordForm.new_password ||
-      !passwordForm.confirm_password
-    ) {
-      newErrors.current_password = "All password fields are required";
+    // Current password
+    if (!passwordForm.current_password.trim()) {
+      newErrors.current_password = "Current password is required";
     }
   
-    if (passwordForm.new_password.length < 6) {
-      newErrors.new_password.push("Must be at least 6 characters");
+    // New password
+    if (!passwordForm.new_password.trim()) {
+      newErrors.new_password = ["New password is required"];
+    } else {
+      if (passwordForm.new_password.length < 6) {
+        newErrors.new_password.push("Must be at least 6 characters");
+      }
+  
+      if (!/\d/.test(passwordForm.new_password)) {
+        newErrors.new_password.push("Must include at least one number");
+      }
+  
+      if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\];'/+=`~]/.test(passwordForm.new_password)) {
+        newErrors.new_password.push("Must include a special character");
+      }
     }
   
-    if (!/\d/.test(passwordForm.new_password)) {
-      newErrors.new_password.push("Must include at least one number");
-    }
-  
-    if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\];'/+=`~]/.test(passwordForm.new_password)) {
-      newErrors.new_password.push("Must include a special character (@, #, etc.)");
-    }
-  
-    if (passwordForm.new_password !== passwordForm.confirm_password) {
+    // Confirm password
+    if (!passwordForm.confirm_password.trim()) {
+      newErrors.confirm_password = "Confirm password is required";
+    } else if (passwordForm.new_password !== passwordForm.confirm_password) {
       newErrors.confirm_password = "Passwords do not match";
     }
   
@@ -242,7 +339,7 @@ export default function MyProfile({ user, setUser }) {
   const handlePasswordSave = async () => {
     const isValid = validatePasswordForm();
     if (!isValid) return;
-  
+
     try {
       setPasswordErrors({
         current_password: "",
@@ -251,7 +348,7 @@ export default function MyProfile({ user, setUser }) {
         server: "",
       });
       setPasswordSuccess("");
-  
+
       const res = await axios.put(
         "http://localhost:8000/api/profile/password",
         passwordForm,
@@ -259,14 +356,14 @@ export default function MyProfile({ user, setUser }) {
           withCredentials: true,
         }
       );
-  
+
       setPasswordForm({
         current_password: "",
         new_password: "",
         confirm_password: "",
       });
-  
-      setPasswordSuccess(res.data.message || "Password changed successfully");
+
+      openModal("Password changed successfully", "success");
       setPasswordEdit(false);
     } catch (err) {
       console.error("Failed to change password:", err);
@@ -283,6 +380,10 @@ export default function MyProfile({ user, setUser }) {
       full_name: profile?.full_name || "",
       email: profile?.email || "",
       profile_image: null,
+    });
+    setAccountErrors({
+      full_name: "",
+      email: "",
     });
     setPreviewImage(
       profile?.profile_image ? `http://localhost:8000${profile.profile_image}` : ""
@@ -392,13 +493,18 @@ export default function MyProfile({ user, setUser }) {
                         Full Name
                       </label>
                       {accountEdit ? (
-                        <input
-                          type="text"
-                          name="full_name"
-                          value={accountForm.full_name}
-                          onChange={handleAccountChange}
-                          className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-300"
-                        />
+                        <>
+                          <input
+                            type="text"
+                            name="full_name"
+                            value={accountForm.full_name}
+                            onChange={handleAccountChange}
+                            className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-300"
+                          />
+                          {accountErrors.full_name && (
+                            <p className="text-red-500 text-sm mt-2">{accountErrors.full_name}</p>
+                          )}
+                        </>
                       ) : (
                         <p className="text-gray-800">{profile?.full_name}</p>
                       )}
@@ -409,13 +515,18 @@ export default function MyProfile({ user, setUser }) {
                         Email
                       </label>
                       {accountEdit ? (
-                        <input
-                          type="email"
-                          name="email"
-                          value={accountForm.email}
-                          onChange={handleAccountChange}
-                          className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-300"
-                        />
+                        <>
+                          <input
+                            type="email"
+                            name="email"
+                            value={accountForm.email}
+                            onChange={handleAccountChange}
+                            className="w-full border rounded-lg p-3 focus:outline-none focus:ring-2 focus:ring-orange-300"
+                          />
+                          {accountErrors.email && (
+                            <p className="text-red-500 text-sm mt-2">{accountErrors.email}</p>
+                          )}
+                        </>
                       ) : (
                         <p className="text-gray-800">{profile?.email}</p>
                       )}
@@ -544,18 +655,6 @@ export default function MyProfile({ user, setUser }) {
                     Change Password
                   </h2>
 
-                  {passwordSuccess && (
-                    <div className="mb-4 rounded-lg bg-green-50 border border-green-200 px-4 py-3 text-sm text-green-700">
-                      {passwordSuccess}
-                    </div>
-                  )}
-
-                  {passwordErrors.server && (
-                    <div className="mb-4 rounded-lg bg-red-50 border border-red-200 px-4 py-3 text-sm text-red-700">
-                      {passwordErrors.server}
-                    </div>
-                  )}
-
                   {!passwordEdit ? (
                     <button
                       onClick={() => setPasswordEdit(true)}
@@ -569,6 +668,7 @@ export default function MyProfile({ user, setUser }) {
 
                 {passwordEdit ? (
                   <div className="space-y-4">
+                    {/* Current Password */}
                     <div>
                       <label className="block text-sm font-medium text-gray-600 mb-1">
                         Current Password
@@ -579,7 +679,11 @@ export default function MyProfile({ user, setUser }) {
                           name="current_password"
                           value={passwordForm.current_password}
                           onChange={handlePasswordChange}
-                          className="w-full border rounded-lg p-3 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-300"
+                          className={`w-full border rounded-lg p-3 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-300 ${
+                            passwordErrors.current_password || passwordErrors.server
+                              ? "border-red-500"
+                              : "border-gray-300"
+                          }`}
                         />
 
                         <span
@@ -589,13 +693,21 @@ export default function MyProfile({ user, setUser }) {
                           {showPassword.current ? <FaEye /> : <FaEyeSlash />}
                         </span>
                       </div>
-                    </div>
-                    {passwordErrors.current_password && (
-                      <p className="text-red-500 text-sm mt-2">
-                        {passwordErrors.current_password}
-                      </p>
-                    )}
 
+                      {passwordErrors.current_password && (
+                        <p className="text-red-500 text-sm mt-2">
+                          {passwordErrors.current_password}
+                        </p>
+                      )}
+
+                      {passwordErrors.server && (
+                        <p className="text-red-500 text-sm mt-2">
+                          {passwordErrors.server}
+                        </p>
+                      )}
+                    </div>
+
+                    {/* New Password */}
                     <div>
                       <label className="block text-sm font-medium text-gray-600 mb-1">
                         New Password
@@ -606,7 +718,11 @@ export default function MyProfile({ user, setUser }) {
                           name="new_password"
                           value={passwordForm.new_password}
                           onChange={handlePasswordChange}
-                          className="w-full border rounded-lg p-3 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-300"
+                          className={`w-full border rounded-lg p-3 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-300 ${
+                            passwordErrors.new_password.length > 0
+                              ? "border-red-500"
+                              : "border-gray-300"
+                          }`}
                         />
 
                         <span
@@ -616,15 +732,17 @@ export default function MyProfile({ user, setUser }) {
                           {showPassword.new ? <FaEye /> : <FaEyeSlash />}
                         </span>
                       </div>
-                    </div>
-                    {passwordErrors.new_password.length > 0 && (
-                      <ul className="text-red-500 text-sm mt-2 space-y-1">
-                        {passwordErrors.new_password.map((err, index) => (
-                          <li key={index}>• {err}</li>
-                        ))}
-                      </ul>
-                    )}
 
+                      {passwordErrors.new_password.length > 0 && (
+                        <ul className="text-red-500 text-sm mt-2 space-y-1">
+                          {passwordErrors.new_password.map((err, index) => (
+                            <li key={index}>• {err}</li>
+                          ))}
+                        </ul>
+                      )}
+                    </div>
+
+                    {/* Confirm Password */}
                     <div>
                       <label className="block text-sm font-medium text-gray-600 mb-1">
                         Confirm Password
@@ -635,7 +753,11 @@ export default function MyProfile({ user, setUser }) {
                           name="confirm_password"
                           value={passwordForm.confirm_password}
                           onChange={handlePasswordChange}
-                          className="w-full border rounded-lg p-3 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-300"
+                          className={`w-full border rounded-lg p-3 pr-10 focus:outline-none focus:ring-2 focus:ring-orange-300 ${
+                            passwordErrors.confirm_password
+                              ? "border-red-500"
+                              : "border-gray-300"
+                          }`}
                         />
 
                         <span
@@ -645,12 +767,13 @@ export default function MyProfile({ user, setUser }) {
                           {showPassword.confirm ? <FaEye /> : <FaEyeSlash />}
                         </span>
                       </div>
+
+                      {passwordErrors.confirm_password && (
+                        <p className="text-red-500 text-sm mt-2">
+                          {passwordErrors.confirm_password}
+                        </p>
+                      )}
                     </div>
-                    {passwordErrors.confirm_password && (
-                      <p className="text-red-500 text-sm mt-2">
-                        {passwordErrors.confirm_password}
-                      </p>
-                    )}
 
                     <div className="flex gap-3 pt-2">
                       <button
@@ -675,6 +798,13 @@ export default function MyProfile({ user, setUser }) {
           )}
         </div>
       </div>
+
+      <CustomModal
+        isOpen={modal.open}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
 
       <Footer />
     </>

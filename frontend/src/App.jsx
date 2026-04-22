@@ -25,7 +25,6 @@ import Inventory from "./pages/admin/Inventory";
 import Purchases from "./pages/admin/Purchases";
 import Suppliers from "./pages/admin/Suppliers";
 import SupportRequests from "./pages/admin/SupportRequests";
-import Settings from "./pages/admin/Settings";
 import AdminAccount from "./pages/admin/AdminAccount";
 import AdminPassword from "./pages/admin/AdminPassword";
 import SalesReport from "./pages/admin/SalesReport";
@@ -113,8 +112,7 @@ function App() {
         <Route path="/admin/purchases" element={<Purchases setUser={setUser} />} />
         <Route path="/admin/suppliers" element={<Suppliers setUser={setUser} />} />
         <Route path="/admin/contact-messages" element={<SupportRequests setUser={setUser} />} />
-        <Route path="/admin/settings" element={<Settings setUser={setUser}/>} />
-        <Route path="/admin/settings/account" element={<AdminAccount user={user} setUser={setUser} />} />
+        <Route path="/admin/settings/account" element={<AdminAccount setUser={setUser} />} />
         <Route path="/admin/settings/password" element={<AdminPassword setUser={setUser} />} />
         <Route path="/admin/reports/sales" element={<SalesReport/>} />
         <Route path="/admin/reports/purchase" element={<PurchaseReport/>} />

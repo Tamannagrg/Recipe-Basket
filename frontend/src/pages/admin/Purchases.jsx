@@ -3,6 +3,46 @@ import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
+function CustomModal({
+  isOpen,
+  title,
+  message,
+  type = "info",
+  onClose,
+  confirmText = "OK",
+}) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const btnColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl p-6">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${btnColor} text-white px-5 py-2 rounded-lg`}
+          >
+            {confirmText}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Purchases({ setUser }) {
   const navigate = useNavigate();
 
@@ -22,10 +62,24 @@ export default function Purchases({ setUser }) {
   const [currentPage, setCurrentPage] = useState(1);
   const purchasesPerPage = 11;
 
+  const [modal, setModal] = useState({
+    open: false,
+    message: "",
+    type: "info",
+  });
+
   useEffect(() => {
     fetchPurchases();
     fetchSuppliers();
   }, []);
+
+  const openModal = (message, type = "info") => {
+    setModal({ open: true, message, type });
+  };
+
+  const closeModal = () => {
+    setModal({ open: false, message: "", type: "info" });
+  };
 
   const fetchPurchases = async () => {
     try {
@@ -81,10 +135,14 @@ export default function Purchases({ setUser }) {
 
       await fetchPurchases();
       handleCancelEdit();
-      alert("Purchase updated successfully");
+
+      openModal("Purchase updated successfully", "success")
     } catch (err) {
       console.error("Error updating purchase:", err);
-      alert(err.response?.data?.error || "Failed to update purchase");
+      openModal(
+        err.response?.data?.error || "Failed to update purchase",
+        "error"
+      );
     }
   };
 
@@ -373,6 +431,12 @@ export default function Purchases({ setUser }) {
           </div>
         )}
       </div>
+      <CustomModal
+        isOpen={modal.open}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </div>
   );
 }

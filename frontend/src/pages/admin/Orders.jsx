@@ -3,6 +3,61 @@ import axios from "axios";
 import { useLocation, useNavigate } from "react-router-dom";
 import Sidebar from "./Sidebar";
 
+function CustomModal({
+  isOpen,
+  title,
+  message,
+  type = "info",
+  onClose,
+  onConfirm,
+  confirmText = "OK",
+  cancelText = "Cancel",
+  showCancel = false,
+}) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error"
+      ? "text-red-600"
+      : type === "warning"
+      ? "text-orange-600"
+      : "text-gray-800";
+
+  const confirmBtnClass =
+    type === "error"
+      ? "bg-red-600 hover:bg-red-700"
+      : type === "warning"
+      ? "bg-orange-500 hover:bg-orange-600"
+      : "bg-green-600 hover:bg-green-700";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="w-full max-w-md rounded-2xl bg-white shadow-2xl p-6">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>{title}</h2>
+        <p className="text-gray-700 leading-6 mb-6">{message}</p>
+
+        <div className="flex justify-end gap-3">
+          {showCancel && (
+            <button
+              onClick={onClose}
+              className="px-5 py-2.5 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800"
+            >
+              {cancelText}
+            </button>
+          )}
+
+          <button
+            onClick={onConfirm || onClose}
+            className={`px-5 py-2.5 rounded-lg text-white ${confirmBtnClass}`}
+          >
+            {confirmText}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Orders({ setUser }) {
   const navigate = useNavigate();
   const location = useLocation();
@@ -24,6 +79,17 @@ export default function Orders({ setUser }) {
     location.state?.dateFilter || "All Time"
   );
 
+  const [modal, setModal] = useState({
+    isOpen: false,
+    title: "",
+    message: "",
+    type: "info",
+    showCancel: false,
+    confirmText: "OK",
+    cancelText: "Cancel",
+    onConfirm: null,
+  });
+
   useEffect(() => {
     fetchOrders();
   }, []);
@@ -38,6 +104,27 @@ export default function Orders({ setUser }) {
     } finally {
       setLoading(false);
     }
+  };
+
+  const openInfoModal = (title, message, type = "info") => {
+    setModal({
+      isOpen: true,
+      title,
+      message,
+      type,
+      showCancel: false,
+      confirmText: "OK",
+      cancelText: "Cancel",
+      onConfirm: null,
+    });
+  };
+
+  const closeInfoModal = () => {
+    setModal((prev) => ({
+      ...prev,
+      isOpen: false,
+      onConfirm: null,
+    }));
   };
 
   const getAllowedNextStatuses = (order) => {
@@ -86,13 +173,19 @@ export default function Orders({ setUser }) {
       );
 
       if (newStatus === "Delivered" && order.payment_method === "COD") {
-        alert(
-          "Order delivered successfully. Payment status has been updated to Paid for COD."
+        openInfoModal(
+          "Success",
+          "Order delivered successfully. Payment status has been updated to Paid for COD.",
+          "info"
         );
       }
     } catch (err) {
       console.error("Error updating order status:", err);
-      alert(err.response?.data?.error || "Failed to update order status");
+      openInfoModal(
+        "Update Failed",
+        err.response?.data?.error || "Failed to update order status",
+        "error"
+      );
     } finally {
       setUpdatingOrderId(null);
     }
@@ -102,7 +195,11 @@ export default function Orders({ setUser }) {
     if (!selectedOrder) return;
 
     if (!cancelReason.trim()) {
-      alert("Please enter a cancellation reason");
+      openInfoModal(
+        "Missing Reason",
+        "Please enter a cancellation reason",
+        "error"
+      );
       return;
     }
 
@@ -132,13 +229,21 @@ export default function Orders({ setUser }) {
       setCancelReason("");
 
       if (updatedOrder.payment_status === "Refunded") {
-        alert("Order cancelled and payment status updated to Refunded.");
+        openInfoModal(
+          "Success",
+          "Order cancelled and payment status updated to Refunded.",
+          "info"
+        );
       } else {
-        alert("Order cancelled successfully.");
+        openInfoModal("Success", "Order cancelled successfully.", "info");
       }
     } catch (err) {
       console.error("Error cancelling order:", err);
-      alert(err.response?.data?.error || "Failed to cancel order");
+      openInfoModal(
+        "Cancellation Failed",
+        err.response?.data?.error || "Failed to cancel order",
+        "error"
+      );
     } finally {
       setUpdatingOrderId(null);
     }
@@ -316,7 +421,6 @@ export default function Orders({ setUser }) {
           <h1 className="text-4xl font-bold text-slate-900">Orders</h1>
         </div>
 
-        {/* Top Tabs */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 mb-6 overflow-x-auto">
           <div className="flex min-w-max">
             {[
@@ -344,7 +448,6 @@ export default function Orders({ setUser }) {
           </div>
         </div>
 
-        {/* Filters */}
         <div className="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 mb-6">
           <div className="flex items-center justify-between mb-4">
             <h2 className="text-lg font-semibold text-slate-900">Filters</h2>
@@ -596,6 +699,18 @@ export default function Orders({ setUser }) {
           </div>
         </div>
       )}
+
+      <CustomModal
+        isOpen={modal.isOpen}
+        title={modal.title}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeInfoModal}
+        onConfirm={modal.onConfirm}
+        confirmText={modal.confirmText}
+        cancelText={modal.cancelText}
+        showCancel={modal.showCancel}
+      />
     </div>
   );
 }

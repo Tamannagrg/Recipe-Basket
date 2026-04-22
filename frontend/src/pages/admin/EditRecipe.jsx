@@ -3,6 +3,39 @@ import { useNavigate, useParams } from "react-router-dom";
 import axios from "axios";
 import Sidebar from "./Sidebar";
 
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const buttonColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-[90%] max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${buttonColor} text-white px-5 py-2 rounded-lg`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function EditRecipe({ setUser }) {
   const navigate = useNavigate();
   const { id } = useParams();
@@ -15,6 +48,17 @@ export default function EditRecipe({ setUser }) {
     base_servings: "",
     author_name: "",
     categories: [],
+    nutrition: {
+      calories: "",
+      fat: "",
+      saturated_fat: "",
+      carbohydrates: "",
+      sugar: "",
+      fiber: "",
+      protein: "",
+      cholesterol: "",
+      sodium: "",
+    },
     ingredients: [],
     steps: [],
   });
@@ -25,6 +69,10 @@ export default function EditRecipe({ setUser }) {
   const [saving, setSaving] = useState(false);
   const [showImageUpload, setShowImageUpload] = useState(false);
   const [newImageFile, setNewImageFile] = useState(null);
+
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState("info");
 
   useEffect(() => {
     fetchAllData();
@@ -52,6 +100,17 @@ export default function EditRecipe({ setUser }) {
         base_servings: recipeData.recipe.base_servings || "",
         author_name: recipeData.recipe.author_name || "",
         categories: (recipeData.categories || []).map((c) => c.category_id),
+        nutrition: {
+          calories: recipeData.nutrition?.calories ?? "",
+          fat: recipeData.nutrition?.fat ?? "",
+          saturated_fat: recipeData.nutrition?.saturated_fat ?? "",
+          carbohydrates: recipeData.nutrition?.carbohydrates ?? "",
+          sugar: recipeData.nutrition?.sugar ?? "",
+          fiber: recipeData.nutrition?.fiber ?? "",
+          protein: recipeData.nutrition?.protein ?? "",
+          cholesterol: recipeData.nutrition?.cholesterol ?? "",
+          sodium: recipeData.nutrition?.sodium ?? "",
+        },
         ingredients:
           (recipeData.ingredients || []).map((item) => ({
             ingredient_id: item.ingredient_id || "",
@@ -67,9 +126,19 @@ export default function EditRecipe({ setUser }) {
       });
     } catch (err) {
       console.error("Error fetching recipe details:", err);
-      alert("Failed to load recipe data");
+      setModalMessage("Failed to load recipe data");
+      setModalType("error");
+      setModalOpen(true);
     } finally {
       setPageLoading(false);
+    }
+  };
+
+  const handleModalClose = () => {
+    setModalOpen(false);
+
+    if (modalType === "success") {
+      navigate("/admin/recipes");
     }
   };
 
@@ -78,6 +147,18 @@ export default function EditRecipe({ setUser }) {
     setFormData((prev) => ({
       ...prev,
       [name]: value,
+    }));
+  };
+
+  const handleNutritionChange = (e) => {
+    const { name, value } = e.target;
+  
+    setFormData((prev) => ({
+      ...prev,
+      nutrition: {
+        ...prev.nutrition,
+        [name]: value,
+      },
     }));
   };
 
@@ -203,17 +284,40 @@ export default function EditRecipe({ setUser }) {
         submitData.append("image", newImageFile);
       }
 
+      submitData.append(
+        "nutrition",
+        JSON.stringify({
+          calories: formData.nutrition.calories || null,
+          fat: formData.nutrition.fat || null,
+          saturated_fat: formData.nutrition.saturated_fat || null,
+          carbohydrates: formData.nutrition.carbohydrates || null,
+          sugar: formData.nutrition.sugar || null,
+          fiber: formData.nutrition.fiber || null,
+          protein: formData.nutrition.protein || null,
+          cholesterol: formData.nutrition.cholesterol || null,
+          sodium: formData.nutrition.sodium || null,
+        })
+      );
+
       await axios.put(`http://localhost:8000/api/admin/recipes/${id}`, submitData, {
         headers: {
           "Content-Type": "multipart/form-data",
         },
       });
 
-      alert("Recipe updated successfully");
-      navigate("/admin/recipes");
+      setModalMessage("Recipe updated successfully");
+      setModalType("success");
+      setModalOpen(true);
+
     } catch (err) {
       console.error("Error updating recipe:", err);
-      alert(err.response?.data?.error || "Failed to update recipe");
+
+      setModalMessage(
+        err.response?.data?.error || "Failed to update recipe"
+      );
+      setModalType("error");
+      setModalOpen(true);
+
     } finally {
       setSaving(false);
     }
@@ -341,6 +445,120 @@ export default function EditRecipe({ setUser }) {
                   <span>{category.category_name}</span>
                 </label>
               ))}
+            </div>
+          </div>
+
+          <div className="bg-white rounded-xl shadow p-6">
+            <h2 className="text-lg font-semibold mb-4">Nutrition (Per Serving)</h2>
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-1">Calories</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="calories"
+                  value={formData.nutrition.calories}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Fat (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="fat"
+                  value={formData.nutrition.fat}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Saturated Fat (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="saturated_fat"
+                  value={formData.nutrition.saturated_fat}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Carbohydrates (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="carbohydrates"
+                  value={formData.nutrition.carbohydrates}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Sugar (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="sugar"
+                  value={formData.nutrition.sugar}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Fiber (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="fiber"
+                  value={formData.nutrition.fiber}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Protein (g)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="protein"
+                  value={formData.nutrition.protein}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Cholesterol (mg)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="cholesterol"
+                  value={formData.nutrition.cholesterol}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
+
+              <div>
+                <label className="block text-sm font-medium mb-1">Sodium (mg)</label>
+                <input
+                  type="number"
+                  step="0.01"
+                  name="sodium"
+                  value={formData.nutrition.sodium}
+                  onChange={handleNutritionChange}
+                  className="border rounded-lg px-4 py-2 w-full"
+                />
+              </div>
             </div>
           </div>
 
@@ -476,6 +694,12 @@ export default function EditRecipe({ setUser }) {
           </div>
         </form>
       </div>
+      <CustomModal
+        isOpen={modalOpen}
+        message={modalMessage}
+        onClose={handleModalClose}
+        type={modalType}
+      />
     </div>
   );
 }

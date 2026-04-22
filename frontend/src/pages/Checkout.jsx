@@ -4,6 +4,39 @@ import axios from "axios";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const buttonColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-full max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${buttonColor} text-white px-5 py-2 rounded-lg`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function Checkout({ user, setUser }) {
   const navigate = useNavigate();
 
@@ -27,6 +60,12 @@ export default function Checkout({ user, setUser }) {
 
   const [errors, setErrors] = useState({});
 
+  const [modal, setModal] = useState({
+    open: false,
+    message: "",
+    type: "info",
+  });
+
   const deliveryCharge = 100;
 
   useEffect(() => {
@@ -38,30 +77,35 @@ export default function Checkout({ user, setUser }) {
     fetchCheckoutData();
   }, [user]);
 
-  // When esewaFields are set, auto-submit the hidden form to redirect user to eSewa
   useEffect(() => {
     if (esewaFields) {
       document.getElementById("esewa-form").submit();
     }
   }, [esewaFields]);
 
+  const openModal = (message, type = "info") => {
+    setModal({ open: true, message, type });
+  };
+
+  const closeModal = () => {
+    setModal({ open: false, message: "", type: "info" });
+  };
+
   const fetchCheckoutData = async () => {
     try {
       setLoading(true);
-  
-      // 1. Get or create cart for current user
+
       const cartRes = await axios.post("http://localhost:8000/api/cart", {
         user_id: user.user_id,
       });
-  
+
       const cid = Number(cartRes.data.cart_id);
       setCartId(cid);
-  
-      // 2. Fetch cart items
+
       const res = await axios.get(`http://localhost:8000/api/cart/${cid}`);
-  
+
       const allItems = res.data.items || [];
-  
+
       const validItems = allItems.filter(
         (item) =>
           item.is_active &&
@@ -69,25 +113,25 @@ export default function Checkout({ user, setUser }) {
           Number(item.stock) > 0 &&
           Number(item.quantity) <= Number(item.stock)
       );
-  
+
       const removed = allItems.filter(
         (item) =>
           item.is_active &&
           item.quantity > 0 &&
           (Number(item.stock) <= 0 || Number(item.quantity) > Number(item.stock))
       );
-  
+
       setCartItems(validItems);
       setExcludedItems(removed);
-  
+
       if (validItems.length === 0) {
-        alert("No items in your cart are currently in stock.");
+        openModal("No items in your cart are currently in stock.", "error");
         navigate("/cart");
         return;
       }
     } catch (error) {
       console.error("Error loading checkout data:", error);
-      alert("Failed to load checkout page.");
+      openModal("Failed to load checkout page.", "error");
       navigate("/cart");
     } finally {
       setLoading(false);
@@ -114,6 +158,7 @@ export default function Checkout({ user, setUser }) {
 
   const validateForm = () => {
     const newErrors = {};
+
     if (!formData.full_name.trim()) {
       newErrors.full_name = "Full name is required";
     }
@@ -131,7 +176,7 @@ export default function Checkout({ user, setUser }) {
     }
 
     if (cartItems.length === 0) {
-      alert("Your cart is empty.");
+      openModal("Your cart is empty.", "error");
       return false;
     }
 
@@ -139,13 +184,12 @@ export default function Checkout({ user, setUser }) {
     return Object.keys(newErrors).length === 0;
   };
 
-  //Cash on Delivery flow
   const handlePlaceOrder = async () => {
     if (!validateForm()) return;
-  
+
     try {
       setSubmitting(true);
-  
+
       const payload = {
         user_id: user.user_id,
         full_name: formData.full_name,
@@ -156,12 +200,12 @@ export default function Checkout({ user, setUser }) {
         delivery_note: formData.delivery_note,
         payment_method: "COD",
       };
-  
+
       const res = await axios.post("http://localhost:8000/api/orders", payload);
-  
+
       setCartItems([]);
       setExcludedItems([]);
-  
+
       navigate("/order-success", {
         state: {
           order_id: res.data.order_id,
@@ -173,20 +217,21 @@ export default function Checkout({ user, setUser }) {
       });
     } catch (error) {
       console.error("Error placing order:", error);
-      alert(error.response?.data?.error || "Failed to place order");
+      openModal(
+        error.response?.data?.error || "Failed to place order",
+        "error"
+      );
     } finally {
       setSubmitting(false);
     }
   };
 
-  //eSewa flow
   const handleEsewa = async () => {
     if (!validateForm()) return;
 
     try {
       setSubmitting(true);
 
-      // Step 1: Create the order first (payment_method = "eSewa")
       const payload = {
         user_id: user.user_id,
         full_name: formData.full_name,
@@ -202,18 +247,18 @@ export default function Checkout({ user, setUser }) {
 
       const { order_id } = orderRes.data;
 
-      // Step 2: Get signed payment fields from backend
       const esewaRes = await axios.post(
         "http://localhost:8000/api/esewa/initiate",
         { order_id, user_id: user.user_id }
       );
 
-      // Step 3: Set fields — the useEffect above will auto-submit the hidden form
       setEsewaFields(esewaRes.data);
-
     } catch (error) {
       console.error("ESewa error:", error);
-      alert(error.response?.data?.error || "Failed to initiate eSewa payment");
+      openModal(
+        error.response?.data?.error || "Failed to initiate eSewa payment",
+        "error"
+      );
       setSubmitting(false);
     }
   };
@@ -228,6 +273,13 @@ export default function Checkout({ user, setUser }) {
           </div>
         </div>
         <Footer />
+
+        <CustomModal
+          isOpen={modal.open}
+          message={modal.message}
+          type={modal.type}
+          onClose={closeModal}
+        />
       </>
     );
   }
@@ -236,11 +288,6 @@ export default function Checkout({ user, setUser }) {
     <>
       <Navbar user={user} setUser={setUser} />
 
-      {/*
-        Hidden eSewa form — rendered when esewaFields is set.
-        The useEffect auto-submits it, redirecting the browser to eSewa's payment page.
-        This must be a real HTML form POST because eSewa doesn't accept axios/fetch requests.
-      */}
       {esewaFields && (
         <form
           id="esewa-form"
@@ -248,17 +295,29 @@ export default function Checkout({ user, setUser }) {
           action="https://rc-epay.esewa.com.np/api/epay/main/v2/form"
           style={{ display: "none" }}
         >
-          <input type="hidden" name="amount"                   value={esewaFields.amount} />
-          <input type="hidden" name="tax_amount"               value={esewaFields.tax_amount} />
-          <input type="hidden" name="total_amount"             value={esewaFields.total_amount} />
-          <input type="hidden" name="transaction_uuid"         value={esewaFields.transaction_uuid} />
-          <input type="hidden" name="product_code"             value={esewaFields.product_code} />
-          <input type="hidden" name="product_service_charge"   value={esewaFields.product_service_charge} />
-          <input type="hidden" name="product_delivery_charge"  value={esewaFields.product_delivery_charge} />
-          <input type="hidden" name="success_url"              value={esewaFields.success_url} />
-          <input type="hidden" name="failure_url"              value={esewaFields.failure_url} />
-          <input type="hidden" name="signed_field_names"       value={esewaFields.signed_field_names} />
-          <input type="hidden" name="signature"                value={esewaFields.signature} />
+          <input type="hidden" name="amount" value={esewaFields.amount} />
+          <input type="hidden" name="tax_amount" value={esewaFields.tax_amount} />
+          <input type="hidden" name="total_amount" value={esewaFields.total_amount} />
+          <input type="hidden" name="transaction_uuid" value={esewaFields.transaction_uuid} />
+          <input type="hidden" name="product_code" value={esewaFields.product_code} />
+          <input
+            type="hidden"
+            name="product_service_charge"
+            value={esewaFields.product_service_charge}
+          />
+          <input
+            type="hidden"
+            name="product_delivery_charge"
+            value={esewaFields.product_delivery_charge}
+          />
+          <input type="hidden" name="success_url" value={esewaFields.success_url} />
+          <input type="hidden" name="failure_url" value={esewaFields.failure_url} />
+          <input
+            type="hidden"
+            name="signed_field_names"
+            value={esewaFields.signed_field_names}
+          />
+          <input type="hidden" name="signature" value={esewaFields.signature} />
         </form>
       )}
 
@@ -267,7 +326,6 @@ export default function Checkout({ user, setUser }) {
           <h1 className="text-3xl font-bold mb-8">Checkout</h1>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            {/* Delivery Details */}
             <div className="bg-white shadow-md rounded-xl p-6">
               <h2 className="text-2xl font-semibold mb-5">Delivery Details</h2>
 
@@ -364,21 +422,19 @@ export default function Checkout({ user, setUser }) {
               </div>
             </div>
 
-            {/* Order Summary + Payment Method */}
             <div className="space-y-6">
               <div className="bg-white shadow-md rounded-xl p-6">
-              {excludedItems.length > 0 && (
-                <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl p-4 mb-4">
+                {excludedItems.length > 0 && (
+                  <div className="bg-yellow-50 border border-yellow-200 text-yellow-800 rounded-xl p-4 mb-4">
                     <p className="font-semibold mb-2">Unavailable items were excluded:</p>
                     <ul className="list-disc pl-5 text-sm">
-                    {excludedItems.map((item) => (
-                        <li key={item.cart_item_id}>
-                        {item.ingredient_name}
-                        </li>
-                    ))}
+                      {excludedItems.map((item) => (
+                        <li key={item.cart_item_id}>{item.ingredient_name}</li>
+                      ))}
                     </ul>
-                </div>
+                  </div>
                 )}
+
                 <h2 className="text-2xl font-semibold mb-5">Order Summary</h2>
 
                 <div className="space-y-4">
@@ -445,7 +501,6 @@ export default function Checkout({ user, setUser }) {
                       checked={formData.payment_method === "eSewa"}
                       onChange={handleChange}
                     />
-                    {/* eSewa logo + label */}
                     <span className="flex items-center gap-2">
                       <span className="bg-green-500 text-white text-xs font-bold px-2 py-0.5 rounded">
                         eSewa
@@ -481,6 +536,13 @@ export default function Checkout({ user, setUser }) {
       </div>
 
       <Footer />
+
+      <CustomModal
+        isOpen={modal.open}
+        message={modal.message}
+        type={modal.type}
+        onClose={closeModal}
+      />
     </>
   );
 }

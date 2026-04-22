@@ -26,26 +26,66 @@ router.post("/register", async (req, res) => {
 
     const userRole = role || "customer";
 
+    // 1. Required fields
     if (!full_name || !email || !password) {
       return res.status(400).json({ message: "All fields are required" });
     }
 
+    // 2. Full name validation
+    if (full_name.trim().length < 3) {
+      return res.status(400).json({
+        message: "Full name must be at least 3 characters long",
+      });
+    }
+
+    // 3. Email format validation
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailRegex.test(email)) {
+      return res.status(400).json({
+        message: "Please enter a valid email address",
+      });
+    }
+
+    // 4. Password validations (same as password route)
+    if (password.length < 6) {
+      return res.status(400).json({
+        message: "Password must be at least 6 characters long",
+      });
+    }
+
+    if (!/\d/.test(password)) {
+      return res.status(400).json({
+        message: "Password must include at least one number",
+      });
+    }
+
+    if (!/[!@#$%^&*(),.?":{}|<>_\-\\[\];'/+=`~]/.test(password)) {
+      return res.status(400).json({
+        message: "Password must include at least one special character",
+      });
+    }
+
+    // 5. Check if user already exists
     const userExists = await pool.query(
       "SELECT * FROM users WHERE email = $1",
       [email]
     );
 
     if (userExists.rows.length > 0) {
-      return res.status(400).json({ message: "User already exists" });
+      return res.status(400).json({ message: "Email already exists" });
     }
 
+    // 6. Hash password
     const hashedPassword = await bcrypt.hash(password, 10);
 
+    // 7. Insert user
     const newUser = await pool.query(
       "INSERT INTO users (full_name, email, password, role) VALUES ($1, $2, $3, $4) RETURNING *",
-      [full_name, email, hashedPassword, userRole]
+      [full_name.trim(), email.toLowerCase(), hashedPassword, userRole]
     );
 
+    // 8. Generate token
     const token = generateToken(newUser.rows[0].user_id, true);
 
     res.cookie("token", token, getCookieOptions(false));

@@ -4,6 +4,39 @@ import axios from "axios";
 import { FaArrowLeft } from "react-icons/fa";
 import Sidebar from "./Sidebar";
 
+function CustomModal({ isOpen, message, onClose, type = "info" }) {
+  if (!isOpen) return null;
+
+  const titleColor =
+    type === "error" ? "text-red-600" : "text-green-600";
+
+  const buttonColor =
+    type === "error"
+      ? "bg-red-500 hover:bg-red-600"
+      : "bg-green-500 hover:bg-green-600";
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40">
+      <div className="bg-white rounded-xl shadow-xl p-6 w-[90%] max-w-md">
+        <h2 className={`text-xl font-bold mb-3 ${titleColor}`}>
+          {type === "error" ? "Error" : "Success"}
+        </h2>
+
+        <p className="text-gray-700 mb-6">{message}</p>
+
+        <div className="flex justify-end">
+          <button
+            onClick={onClose}
+            className={`${buttonColor} text-white px-5 py-2 rounded-lg transition`}
+          >
+            OK
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function AddPurchase({ setUser }) {
   const navigate = useNavigate();
 
@@ -29,6 +62,10 @@ export default function AddPurchase({ setUser }) {
   const [loading, setLoading] = useState(false);
   const [pageLoading, setPageLoading] = useState(true);
 
+  const [modalOpen, setModalOpen] = useState(false);
+  const [modalMessage, setModalMessage] = useState("");
+  const [modalType, setModalType] = useState("info");
+
   useEffect(() => {
     fetchFormData();
   }, []);
@@ -49,7 +86,7 @@ export default function AddPurchase({ setUser }) {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-  
+
     setFormData((prev) => {
       if (name === "supplier_mode") {
         if (value === "existing") {
@@ -61,14 +98,14 @@ export default function AddPurchase({ setUser }) {
             address: "",
           };
         }
-  
+
         return {
           ...prev,
           supplier_mode: value,
           supplier_id: "",
         };
       }
-  
+
       return {
         ...prev,
         [name]: value,
@@ -76,12 +113,20 @@ export default function AddPurchase({ setUser }) {
     });
   };
 
+  const handleModalClose = () => {
+    setModalOpen(false);
+
+    if (modalType === "success") {
+      navigate("/admin/purchases");
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
-  
+
     try {
       setLoading(true);
-  
+
       const payload = {
         ingredient_name: formData.ingredient_name,
         unit: formData.unit,
@@ -97,27 +142,30 @@ export default function AddPurchase({ setUser }) {
         quantity: formData.quantity,
         purchase_price: formData.purchase_price,
       };
-  
+
       const res = await axios.post(
         "http://localhost:8000/api/admin/purchases",
         payload
       );
-  
+
       console.log("Success response:", res.data);
-  
-      alert("Purchase added successfully");
-      navigate("/admin/purchases");
+
+      setModalMessage("Purchase added successfully");
+      setModalType("success");
+      setModalOpen(true);
     } catch (err) {
       console.error("Error adding purchase:", err);
       console.log("Submitted formData:", formData);
       console.log("Backend response data:", err.response?.data);
       console.log("Backend response status:", err.response?.status);
-  
-      alert(
+
+      setModalMessage(
         err.response?.data?.error ||
-        err.response?.data?.message ||
-        "Failed to add purchase"
+          err.response?.data?.message ||
+          "Failed to add purchase"
       );
+      setModalType("error");
+      setModalOpen(true);
     } finally {
       setLoading(false);
     }
@@ -163,7 +211,10 @@ export default function AddPurchase({ setUser }) {
               />
               <datalist id="ingredient-options">
                 {ingredients.map((ingredient) => (
-                  <option key={ingredient.ingredient_id} value={ingredient.ingredient_name} />
+                  <option
+                    key={ingredient.ingredient_id}
+                    value={ingredient.ingredient_name}
+                  />
                 ))}
               </datalist>
             </div>
@@ -298,7 +349,10 @@ export default function AddPurchase({ setUser }) {
               >
                 <option value="">Select Supplier</option>
                 {suppliers.map((supplier) => (
-                  <option key={supplier.supplier_id} value={supplier.supplier_id}>
+                  <option
+                    key={supplier.supplier_id}
+                    value={supplier.supplier_id}
+                  >
                     {supplier.supplier_name}
                   </option>
                 ))}
@@ -355,6 +409,13 @@ export default function AddPurchase({ setUser }) {
           </div>
         </form>
       </div>
+
+      <CustomModal
+        isOpen={modalOpen}
+        message={modalMessage}
+        onClose={handleModalClose}
+        type={modalType}
+      />
     </div>
   );
 }

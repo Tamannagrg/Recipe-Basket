@@ -97,6 +97,22 @@ router.put(
           .status(400)
           .json({ message: "Full name and email are required" });
       }
+  
+      // 2. Full name validation
+      if (full_name.trim().length < 3) {
+        return res.status(400).json({
+          message: "Full name must be at least 3 characters long",
+        });
+      }
+  
+      // 3. Email format validation
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({
+          message: "Please enter a valid email address",
+        });
+      }
 
       const trimmedName = full_name.trim();
       const trimmedEmail = email.trim().toLowerCase();
